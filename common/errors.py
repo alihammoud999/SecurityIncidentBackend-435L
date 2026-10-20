@@ -8,6 +8,8 @@ Inside a route, just ``raise`` one of the classes below and the handler
 registered by :func:`register_error_handlers` builds the response.
 """
 
+import sqlite3
+
 from flask import g, jsonify
 from werkzeug.exceptions import HTTPException
 
@@ -98,6 +100,13 @@ def register_error_handlers(app):
     def handle_api_error(error):
         _rollback_open_transaction()
         return error.to_response()
+
+    @app.errorhandler(sqlite3.IntegrityError)
+    def handle_integrity_error(error):
+        # Last line of defence when a database constraint rejects a write, e.g. two
+        # identical usernames registered at the same moment (UNIQUE constraint).
+        _rollback_open_transaction()
+        return jsonify({"status": "error", "message": "The request conflicts with existing data"}), 409
 
     @app.errorhandler(HTTPException)
     def handle_http_exception(error):

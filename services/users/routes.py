@@ -1,15 +1,15 @@
 """Service 1: Users and Identity Management.
 
 Manages user accounts, authentication and roles.
-Register and login are implemented because every other service depends on them.
 """
 
 from flask import Blueprint, request
 
 from common.audit import log_event
-from common.auth import authenticate, author, create_token, deny, hash_password, require_roles, verify_password
+from common.auth import (authenticate, author, create_token, current_user, deny, ensure_self_or_roles,
+                         hash_password, permissions_for_role, require_roles, verify_password)
 from common.constants import AccountStatus, LogSeverity, Role
-from common.errors import AuthenticationError, Conflict, NotImplementedYet
+from common.errors import AuthenticationError, Conflict, NotFound, ValidationError
 from common.responses import get_json_body, success
 from common.validators import (clean_string, reject_unknown_fields, require_fields, validate_choice,
                                validate_email, validate_password, validate_username)
@@ -105,41 +105,113 @@ def login():
     }, "Login successful")
 
 
-# ---------------------------------------------------------------------------
-# TODO (Service 1 owner): implement the routes below and put your full name in @author.
-# ---------------------------------------------------------------------------
-
 @bp.route("/users/<int:user_id>", methods=["PUT"])
-@author("TODO - Full Student Name")
+@author("Ali Hammoud")
 @require_roles(Role.ADMIN, Role.EMPLOYEE)
 def update_user(user_id):
-    """Update User Information (full_name, email, department).
+    """Update User Information.
 
-    Admin: any user. Regular employee: only their own account
-    -> use ``ensure_self_or_roles(user_id, Role.ADMIN)``.
+    Request body (any of): ``full_name, email, department``.
+    A Security Administrator can update any user and can also change ``role``
+    (assign / update a role; to remove a privileged role, set it back to ``employee``)
+    and ``account_status`` (Active / Inactive / Suspended).
+    A regular employee can only update their own ``full_name, email, department``.
+    Responses: ``200`` updated, ``400`` validation error, ``403`` not allowed,
+    ``404`` user not found, ``409`` email already used.
     """
-    raise NotImplementedYet("Update User Information")
+    actor = current_user()
+    ensure_self_or_roles(user_id, Role.ADMIN)
+
+    data = get_json_body()
+    profile_fields = ("full_name", "email", "department")
+    admin_fields = ("role", "account_status")
+    reject_unknown_fields(data, profile_fields + admin_fields)
+    if actor["role"] != Role.ADMIN and any(field in data for field in admin_fields):
+        deny("Only a Security Administrator can change a user's role or account status")
+
+    user = users.find_by_id(user_id)
+    if user is None:
+        raise NotFound(f"User with id {user_id} not found")
+
+    changes = {}
+    if "full_name" in data:
+        changes["full_name"] = clean_string(data["full_name"], "full_name", max_length=100)
+    if "email" in data:
+        email = validate_email(data["email"])
+        existing = users.find_by_email(email)
+        if existing and existing["user_id"] != user_id:
+            raise Conflict(f"Email '{email}' is already registered")
+        changes["email"] = email
+    if "department" in data:
+        changes["department"] = clean_string(data["department"], "department", max_length=100)
+    if "role" in data:
+        changes["role"] = validate_choice(data["role"], "role", Role.ALL)
+    if "account_status" in data:
+        changes["account_status"] = validate_choice(data["account_status"], "account_status", AccountStatus.ALL)
+    if user_id == actor["user_id"] and any(
+            field in changes and changes[field] != user[field] for field in admin_fields):
+        raise ValidationError("You cannot change your own role or account status")
+
+    updated = users.update(user_id, changes)
+
+    if updated["role"] != user["role"]:
+        log_event("ROLE_CHANGED", f"Role of user '{user['username']}' changed from "
+                                  f"'{user['role']}' to '{updated['role']}'", severity=LogSeverity.WARNING)
+    if updated["account_status"] != user["account_status"]:
+        log_event("ACCOUNT_STATUS_CHANGED", f"Account status of user '{user['username']}' changed from "
+                                            f"'{user['account_status']}' to '{updated['account_status']}'",
+                  severity=LogSeverity.WARNING)
+    log_event("USER_UPDATED", f"User '{user['username']}' updated fields: {', '.join(changes)}")
+    return success(UserRepository.to_public(updated), "User updated successfully")
 
 
 @bp.route("/users/<int:user_id>", methods=["DELETE"])
-@author("TODO - Full Student Name")
+@author("Ali Hammoud")
 @require_roles(Role.ADMIN)
 def delete_user(user_id):
-    """Delete User. Remember ``log_event("USER_DELETED", ...)``."""
-    raise NotImplementedYet("Delete User")
+    """Delete User (Security Administrator only).
+
+    The user's audit logs are kept (their ``user_id`` becomes null but the
+    username snapshot remains); their notifications are deleted.
+    Responses: ``200`` deleted, ``400`` deleting yourself, ``403`` not admin, ``404`` not found.
+    """
+    if user_id == current_user()["user_id"]:
+        raise ValidationError("You cannot delete your own account")
+    user = users.find_by_id(user_id)
+    if user is None:
+        raise NotFound(f"User with id {user_id} not found")
+
+    users.delete(user_id)
+    log_event("USER_DELETED", f"User '{user['username']}' (id {user_id}, role '{user['role']}') deleted",
+              severity=LogSeverity.WARNING)
+    return success(message=f"User '{user['username']}' deleted successfully")
 
 
 @bp.route("/users", methods=["GET"])
-@author("TODO - Full Student Name")
+@author("Ali Hammoud")
 @require_roles(Role.ADMIN, Role.AUDITOR)
 def get_all_users():
-    """Retrieve All Users (never return ``password_hash``: use ``UserRepository.to_public``)."""
-    raise NotImplementedYet("Retrieve All Users")
+    """Retrieve All Users.
+
+    Returns a list of user objects (password hashes are never returned).
+    """
+    all_users = [UserRepository.to_public(user) for user in users.find_all()]
+    return success(all_users, f"{len(all_users)} user(s) found")
 
 
 @bp.route("/users/<username>", methods=["GET"])
-@author("TODO - Full Student Name")
+@author("Ali Hammoud")
 @require_roles(Role.ADMIN, Role.AUDITOR, Role.EMPLOYEE)
 def get_user_by_username(username):
-    """Retrieve User By Username. Regular employee: only their own username."""
-    raise NotImplementedYet("Retrieve User By Username")
+    """Retrieve User By Username, including the user's role and the APIs that role may call.
+
+    Admins and auditors can look up anyone; a regular employee only themselves.
+    Responses: ``200`` found, ``403`` someone else's account, ``404`` not found.
+    """
+    actor = current_user()
+    if actor["role"] == Role.EMPLOYEE and actor["username"].lower() != username.lower():
+        deny("You can only view your own user information")
+    user = users.find_by_username(username)
+    if user is None:
+        raise NotFound(f"User '{username}' not found")
+    return success({**UserRepository.to_public(user), "permissions": permissions_for_role(user["role"])})
