@@ -55,6 +55,21 @@ class AssetStatus:
     ALL = (ACTIVE, INACTIVE, UNDER_MAINTENANCE)
 
 
+class IncidentCategory:
+    """Incident categories (also used as the ``incident_category`` of playbooks)."""
+
+    MALWARE_INFECTION = "Malware Infection"
+    UNAUTHORIZED_ACCESS = "Unauthorized Access"
+    PHISHING_ATTACK = "Phishing Attack"
+    DATA_LEAKAGE = "Data Leakage"
+    ACCOUNT_COMPROMISE = "Account Compromise"
+    DENIAL_OF_SERVICE = "Denial of Service"
+    OTHER = "Other"
+
+    ALL = (MALWARE_INFECTION, UNAUTHORIZED_ACCESS, PHISHING_ATTACK, DATA_LEAKAGE,
+           ACCOUNT_COMPROMISE, DENIAL_OF_SERVICE, OTHER)
+
+
 class IncidentStatus:
     """Incident lifecycle. ``LIFECYCLE`` is ordered: each status may only move
     to the next one (see ``validators.validate_transition``)."""

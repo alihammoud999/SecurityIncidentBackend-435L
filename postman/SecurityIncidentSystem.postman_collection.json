@@ -1,71 +1,1787 @@
 {
   "info": {
     "name": "Security Incident Detection and Response System",
-    "description": "Postman collection for the Sprint I backend. Run 'Login' first: its test script saves the token into the {{token}} collection variable, which every protected request sends as a Bearer token. Add one folder per service.",
+    "description": "Sprint I backend. Select the 'Security Incident System - Local' environment (it holds {{baseUrl}}). Start from a fresh database (flask --app app reset-db, then flask --app app seed-db) and run the requests in order: each 'Login as ...' request stores the token in {{token}}, and requests that create records store their ids.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
     "type": "bearer",
-    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
   },
   "variable": [
-    { "key": "baseUrl", "value": "http://127.0.0.1:5000" },
-    { "key": "token", "value": "" }
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "userId",
+      "value": ""
+    },
+    {
+      "key": "assetId",
+      "value": "1"
+    },
+    {
+      "key": "spareAssetId",
+      "value": "2"
+    },
+    {
+      "key": "incidentId",
+      "value": "1"
+    }
   ],
   "item": [
     {
-      "name": "Health Check",
+      "name": "00. Health Check",
       "request": {
-        "auth": { "type": "noauth" },
         "method": "GET",
+        "header": [],
         "url": "{{baseUrl}}/",
-        "description": "Confirms the server is running and lists the 9 services."
-      }
+        "description": "Confirms the server is running.\n\nExpected status: 200",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
     },
     {
-      "name": "Service 1 - Users",
+      "name": "Service 1 - Users and Identity (Ali Hammoud)",
       "item": [
         {
-          "name": "Login",
+          "name": "01. Login as admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/login",
+            "description": "Authenticates the user. On success the JWT is stored in {{token}} and sent as 'Authorization: Bearer <token>' by every following request.\n\nExpected status: 200",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"admin\",\n    \"password\": \"Passw0rd!\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const body = pm.response.json();",
                   "if (pm.response.code === 200) {",
-                  "    pm.collectionVariables.set('token', body.data.token);",
+                  "    pm.collectionVariables.set('token', pm.response.json().data.token);",
                   "}",
-                  "pm.test('Login succeeded', () => pm.response.to.have.status(200));"
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
                 ]
               }
             }
-          ],
-          "request": {
-            "auth": { "type": "noauth" },
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n    \"username\": \"admin\",\n    \"password\": \"Passw0rd!\"\n}"
-            },
-            "url": "{{baseUrl}}/users/login",
-            "description": "Authenticates a user (username or email + password) and returns a JWT. Change the username to admin / analyst / employee / auditor to test each role."
-          }
+          ]
         },
         {
-          "name": "Register User",
+          "name": "02. Login - wrong password",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/login",
+            "description": "Authenticates the user. On success the JWT is stored in {{token}} and sent as 'Authorization: Bearer <token>' by every following request.\n\nExpected status: 401",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"admin\",\n    \"password\": \"WrongPassword1!\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03. Register User",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/register",
+            "description": "Creates a regular employee account (no token needed). The password is stored hashed.\n\nExpected status: 201",
             "body": {
               "mode": "raw",
               "raw": "{\n    \"full_name\": \"Jane Doe\",\n    \"username\": \"jdoe\",\n    \"email\": \"jdoe@example.com\",\n    \"password\": \"Str0ng!Pass\",\n    \"department\": \"Finance\",\n    \"role\": \"employee\"\n}"
             },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set('userId', pm.response.json().data.user_id);",
+                  "}",
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04. Register User - duplicate username",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/users/register",
-            "description": "Registers a user. Anyone can create an 'employee' account; other roles require an admin token."
-          }
+            "description": "Same username: rejected.\n\nExpected status: 409",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"full_name\": \"Jane Doe\",\n    \"username\": \"jdoe\",\n    \"email\": \"jane.copy@example.com\",\n    \"password\": \"Str0ng!Pass\",\n    \"department\": \"Finance\",\n    \"role\": \"employee\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05. Register User - invalid input",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/register",
+            "description": "Invalid email and weak password: rejected.\n\nExpected status: 400",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"full_name\": \"Jane Doe\",\n    \"username\": \"bad\",\n    \"email\": \"not-an-email\",\n    \"password\": \"weak\",\n    \"department\": \"Finance\",\n    \"role\": \"employee\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06. Register User - missing fields",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/register",
+            "description": "Missing required fields: rejected.\n\nExpected status: 400",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"lonely\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07. Register admin account without admin token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/register",
+            "description": "Only a Security Administrator can create non-employee accounts.\n\nExpected status: 403",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"full_name\": \"Jane Doe\",\n    \"username\": \"sneaky\",\n    \"email\": \"sneaky@example.com\",\n    \"password\": \"Str0ng!Pass\",\n    \"department\": \"Finance\",\n    \"role\": \"admin\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08. Retrieve All Users - no token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/users",
+            "description": "Missing authentication.\n\nExpected status: 401",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09. Retrieve All Users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/users",
+            "description": "Admin or auditor.\n\nExpected status: 200"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10. Retrieve User By Username",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/users/jdoe",
+            "description": "Existing user.\n\nExpected status: 200"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11. Retrieve User By Username - not found",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/users/ghost",
+            "description": "Non-existing user.\n\nExpected status: 404"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12. Update User Information",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{userId}}",
+            "description": "Admin: any user. Employee: only their own account.\n\nExpected status: 200",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"full_name\": \"Jane A. Doe\",\n    \"email\": \"jane.doe@example.com\",\n    \"department\": \"Accounting\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13. Update User Role (admin only)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{userId}}",
+            "description": "Assigns a new role. Recorded as ROLE_CHANGED in the audit logs.\n\nExpected status: 200",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"role\": \"analyst\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "14. Login as employee",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/login",
+            "description": "Authenticates the user. On success the JWT is stored in {{token}} and sent as 'Authorization: Bearer <token>' by every following request.\n\nExpected status: 200",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"employee\",\n    \"password\": \"Passw0rd!\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    pm.collectionVariables.set('token', pm.response.json().data.token);",
+                  "}",
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15. Retrieve another user as employee",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/users/admin",
+            "description": "Employees can only view their own information.\n\nExpected status: 403"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "16. Delete User as employee (unauthorized)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/users/{{userId}}",
+            "description": "Only admins can delete users.\n\nExpected status: 403"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "17. Login as admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/login",
+            "description": "Authenticates the user. On success the JWT is stored in {{token}} and sent as 'Authorization: Bearer <token>' by every following request.\n\nExpected status: 200",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"admin\",\n    \"password\": \"Passw0rd!\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    pm.collectionVariables.set('token', pm.response.json().data.token);",
+                  "}",
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "18. Delete User",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/users/{{userId}}",
+            "description": "Admin deletes the user.\n\nExpected status: 200"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "19. Retrieve deleted user",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/users/jdoe",
+            "description": "The user no longer exists.\n\nExpected status: 404"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Service 2 - Asset Management (Ali Hammoud)",
+      "item": [
+        {
+          "name": "20. Login as admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/login",
+            "description": "Authenticates the user. On success the JWT is stored in {{token}} and sent as 'Authorization: Bearer <token>' by every following request.\n\nExpected status: 200",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"admin\",\n    \"password\": \"Passw0rd!\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    pm.collectionVariables.set('token', pm.response.json().data.token);",
+                  "}",
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "21. Add New Asset - server (Critical)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/assets",
+            "description": "Admin only.\n\nExpected status: 201",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"asset_name\": \"Web Server 01\",\n    \"asset_type\": \"Server\",\n    \"ip_address\": \"10.0.0.15\",\n    \"operating_system\": \"Ubuntu 24.04\",\n    \"department\": \"IT\",\n    \"owner_id\": 1,\n    \"location\": \"Data Center A\",\n    \"criticality_level\": \"Critical\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set('assetId', pm.response.json().data.asset_id);",
+                  "}",
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "22. Add New Asset - workstation (Low)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/assets",
+            "description": "Expected status: 201",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"asset_name\": \"HR Laptop 07\",\n    \"asset_type\": \"Workstation\",\n    \"ip_address\": \"10.0.1.20\",\n    \"operating_system\": \"Windows 11\",\n    \"department\": \"HR\",\n    \"owner_id\": 1,\n    \"location\": \"Office 2F\",\n    \"criticality_level\": \"Low\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set('spareAssetId', pm.response.json().data.asset_id);",
+                  "}",
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "23. Add New Asset - database (High)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/assets",
+            "description": "Expected status: 201",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"asset_name\": \"Customer DB\",\n    \"asset_type\": \"Database\",\n    \"ip_address\": \"10.0.0.30\",\n    \"operating_system\": \"PostgreSQL 16\",\n    \"department\": \"IT\",\n    \"owner_id\": 1,\n    \"location\": \"Data Center A\",\n    \"criticality_level\": \"High\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "24. Add New Asset - invalid input",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/assets",
+            "description": "Invalid IP address format: rejected.\n\nExpected status: 400",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"asset_name\": \"Web Server 01\",\n    \"asset_type\": \"Server\",\n    \"ip_address\": \"999.10.0.1\",\n    \"operating_system\": \"Ubuntu 24.04\",\n    \"department\": \"IT\",\n    \"owner_id\": 1,\n    \"location\": \"Data Center A\",\n    \"criticality_level\": \"Extreme\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "25. Retrieve All Assets",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/assets",
+            "description": "Admin or auditor.\n\nExpected status: 200"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "26. Retrieve Specific Asset",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/assets/{{assetId}}",
+            "description": "Includes owner, related incidents and related vulnerabilities.\n\nExpected status: 200"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "27. Retrieve Specific Asset - invalid id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/assets/9999",
+            "description": "Expected status: 404"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "28. Update Asset Information",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/assets/{{assetId}}",
+            "description": "The response has a 'changes' object with the old and new value of each field.\n\nExpected status: 200",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"criticality_level\": \"High\",\n    \"status\": \"Under Maintenance\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "29. Search Assets - by type",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/assets/search?asset_type=Server",
+            "description": "Expected status: 200"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "30. Search Assets - by criticality",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/assets/search?criticality_level=High",
+            "description": "Expected status: 200"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "31. Search Assets - by IP prefix",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/assets/search?ip_address=10.0.0",
+            "description": "Expected status: 200"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "32. Search Assets - by name",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/assets/search?asset_name=laptop",
+            "description": "Expected status: 200"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "33. Search Assets - by department",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/assets/search?department=HR",
+            "description": "Expected status: 200"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "34. Search Assets - combined",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/assets/search?department=IT&asset_type=Database",
+            "description": "Expected status: 200"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "35. Search Assets - invalid parameter",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/assets/search?color=red",
+            "description": "Expected status: 400"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "36. Login as analyst",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/login",
+            "description": "Authenticates the user. On success the JWT is stored in {{token}} and sent as 'Authorization: Bearer <token>' by every following request.\n\nExpected status: 200",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"analyst\",\n    \"password\": \"Passw0rd!\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    pm.collectionVariables.set('token', pm.response.json().data.token);",
+                  "}",
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "37. Delete Asset as analyst (unauthorized)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/assets/{{spareAssetId}}",
+            "description": "Only admins can delete assets.\n\nExpected status: 403"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "38. Login as admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/login",
+            "description": "Authenticates the user. On success the JWT is stored in {{token}} and sent as 'Authorization: Bearer <token>' by every following request.\n\nExpected status: 200",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"admin\",\n    \"password\": \"Passw0rd!\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    pm.collectionVariables.set('token', pm.response.json().data.token);",
+                  "}",
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "39. Delete Asset",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/assets/{{spareAssetId}}",
+            "description": "Admin deletes the laptop asset.\n\nExpected status: 200"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Service 3 - Incident Management (Ali Hammoud)",
+      "item": [
+        {
+          "name": "40. Login as employee",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/login",
+            "description": "Authenticates the user. On success the JWT is stored in {{token}} and sent as 'Authorization: Bearer <token>' by every following request.\n\nExpected status: 200",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"employee\",\n    \"password\": \"Passw0rd!\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    pm.collectionVariables.set('token', pm.response.json().data.token);",
+                  "}",
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "41. Create Incident - High (by employee)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/incidents",
+            "description": "The reporter is the logged-in user; status starts as Open.\n\nExpected status: 201",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"title\": \"Suspicious login from unknown IP\",\n    \"description\": \"Multiple failed logins followed by a successful login from 203.0.113.7\",\n    \"category\": \"Unauthorized Access\",\n    \"severity\": \"High\",\n    \"asset_id\": {{assetId}}\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set('incidentId', pm.response.json().data.incident_id);",
+                  "}",
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "42. Login as admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/login",
+            "description": "Authenticates the user. On success the JWT is stored in {{token}} and sent as 'Authorization: Bearer <token>' by every following request.\n\nExpected status: 200",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"admin\",\n    \"password\": \"Passw0rd!\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    pm.collectionVariables.set('token', pm.response.json().data.token);",
+                  "}",
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "43. Create Incident - Critical",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/incidents",
+            "description": "Expected status: 201",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"title\": \"Ransomware on web server\",\n    \"description\": \"Files encrypted with a .locked extension\",\n    \"category\": \"Malware Infection\",\n    \"severity\": \"Critical\",\n    \"asset_id\": {{assetId}}\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "44. Create Incident - Medium",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/incidents",
+            "description": "Expected status: 201",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"title\": \"Unusual outbound traffic\",\n    \"description\": \"Large transfer to an unknown host at night\",\n    \"category\": \"Data Leakage\",\n    \"severity\": \"Medium\",\n    \"asset_id\": {{assetId}}\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "45. Create Incident - Low",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/incidents",
+            "description": "Expected status: 201",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"title\": \"Phishing email reported\",\n    \"description\": \"Fake invoice email received, link not clicked\",\n    \"category\": \"Phishing Attack\",\n    \"severity\": \"Low\",\n    \"asset_id\": {{assetId}}\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "46. Create Incident - invalid severity",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/incidents",
+            "description": "Expected status: 400",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"title\": \"Bad incident\",\n    \"description\": \"x\",\n    \"category\": \"Other\",\n    \"severity\": \"Apocalyptic\",\n    \"asset_id\": {{assetId}}\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "47. Retrieve All Incidents",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/incidents",
+            "description": "Admin or auditor.\n\nExpected status: 200"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "48. Retrieve Specific Incident",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/incidents/{{incidentId}}",
+            "description": "Expected status: 200"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "49. Retrieve Specific Incident - invalid id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/incidents/9999",
+            "description": "Expected status: 404"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50. Login as analyst",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/login",
+            "description": "Authenticates the user. On success the JWT is stored in {{token}} and sent as 'Authorization: Bearer <token>' by every following request.\n\nExpected status: 200",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"analyst\",\n    \"password\": \"Passw0rd!\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    pm.collectionVariables.set('token', pm.response.json().data.token);",
+                  "}",
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "51. Assign Incident as analyst (unauthorized)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/incidents/{{incidentId}}/assign",
+            "description": "Only admins can assign incidents.\n\nExpected status: 403",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"analyst_id\": 2\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "52. Login as admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/login",
+            "description": "Authenticates the user. On success the JWT is stored in {{token}} and sent as 'Authorization: Bearer <token>' by every following request.\n\nExpected status: 200",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"admin\",\n    \"password\": \"Passw0rd!\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    pm.collectionVariables.set('token', pm.response.json().data.token);",
+                  "}",
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "53. Assign Incident - user is not an analyst",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/incidents/{{incidentId}}/assign",
+            "description": "User 3 (employee) does not have the analyst role.\n\nExpected status: 400",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"analyst_id\": 3\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "54. Assign Incident to Analyst",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/incidents/{{incidentId}}/assign",
+            "description": "Assigns to the seeded analyst (id 2). Recorded in the audit logs; the Notification service is called.\n\nExpected status: 200",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"analyst_id\": 2\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "55. Login as analyst",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/login",
+            "description": "Authenticates the user. On success the JWT is stored in {{token}} and sent as 'Authorization: Bearer <token>' by every following request.\n\nExpected status: 200",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"analyst\",\n    \"password\": \"Passw0rd!\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    pm.collectionVariables.set('token', pm.response.json().data.token);",
+                  "}",
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "56. Update Status - skip steps (Open -> Closed)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/incidents/{{incidentId}}/status",
+            "description": "Invalid transition: rejected.\n\nExpected status: 400",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"status\": \"Closed\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "57. Update Status - Under Investigation",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/incidents/{{incidentId}}/status",
+            "description": "Done by the assigned analyst.\n\nExpected status: 200",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"status\": \"Under Investigation\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "58. Add Investigation Note",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/incidents/{{incidentId}}/notes",
+            "description": "Expected status: 201",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"note_content\": \"Collected authentication logs; 203.0.113.7 is on a known blocklist.\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "59. Add Investigation Note - second",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/incidents/{{incidentId}}/notes",
+            "description": "Expected status: 201",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"note_content\": \"Reset the affected account password and enabled MFA.\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "60. Update Status - Mitigated",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/incidents/{{incidentId}}/status",
+            "description": "Expected status: 200",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"status\": \"Mitigated\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "61. Update Status - Resolved",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/incidents/{{incidentId}}/status",
+            "description": "Sets the resolution date.\n\nExpected status: 200",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"status\": \"Resolved\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "62. Update Status - Closed",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/incidents/{{incidentId}}/status",
+            "description": "Expected status: 200",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"status\": \"Closed\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "63. Retrieve Specific Incident (with notes)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/incidents/{{incidentId}}",
+            "description": "Shows the final status, resolution date and both investigation notes.\n\nExpected status: 200"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
         }
       ]
     }
