@@ -22,7 +22,12 @@ python app.py                   # server on http://127.0.0.1:5000
 
 Other commands: `flask --app app reset-db` (wipe and recreate tables), `flask --app app routes` (list all APIs), `python -m pytest` (run tests).
 
-**Postman:** import `postman/SecurityIncidentSystem.postman_collection.json`, run **Login**, and the token is saved automatically for every other request.
+**Postman:** import both files in `postman/`: the collection and the environment
+(`SecurityIncidentSystem.postman_environment.json`, which stores `{{baseUrl}}`). Select the
+**Security Incident System - Local** environment (top-right in Postman). Start from a fresh database
+(`flask --app app reset-db` then `flask --app app seed-db`) and send the requests in order: each
+**Login as ...** request saves the token automatically for the requests after it. After sending a
+request, use **Save Response → Save as example** to keep it as an example in the collection.
 
 ## Project structure
 
@@ -44,29 +49,31 @@ services/<service>/
   routes.py             The service's API routes  <- each owner works here
   models.py             Repository for the service's table(s)
 tests/                  pytest tests
-postman/                Postman collection
+postman/                Postman collections (one per owner) + environment
 ```
 
 | # | Service | Folder | Owner |
 |---|---|---|---|
-| 1 | Users and Identity Management | `services/users` | TODO |
-| 2 | Asset Management | `services/assets` | TODO |
-| 3 | Incident Management | `services/incidents` | TODO |
-| 4 | Threat Intelligence | `services/threats` | TODO |
-| 5 | Security Audit Logging | `services/audit_logs` | TODO |
-| 6 | Security Reports | `services/reports` | TODO |
-| 7 | Vulnerability Management | `services/vulnerabilities` | TODO |
-| 8 | Notification and Alert Management | `services/notifications` | TODO |
-| 9 | Security Playbook and Response Automation | `services/playbooks` | TODO |
+| 1 | Users and Identity Management | `services/users` | Ali Hammoud |
+| 2 | Asset Management | `services/assets` | Ali Hammoud |
+| 3 | Incident Management | `services/incidents` | Ali Hammoud |
+| 4 | Threat Intelligence | `services/threats` | Karim Zarzour |
+| 5 | Security Audit Logging | `services/audit_logs` | Karim Zarzour |
+| 6 | Security Reports | `services/reports` | Karim Zarzour |
+| 7 | Vulnerability Management | `services/vulnerabilities` | Taha Ramadan |
+| 8 | Notification and Alert Management | `services/notifications` | Taha Ramadan |
+| 9 | Security Playbook and Response Automation | `services/playbooks` | Taha Ramadan |
 
 ## Status
 
-**Done (shared foundation):** database schema for all 10 tables, `POST /users/register`, `POST /users/login`,
-token authentication, role checks on every route (already matching the spec's permission lists), consistent
-error responses, validators, automatic audit logging (logins, failed logins, user creation, permission
-violations, every data modification), immutable audit logs.
+**Done (shared foundation):** database schema for all 10 tables, token authentication, role checks on every
+route (already matching the spec's permission lists), consistent error responses, validators, automatic audit
+logging (logins, failed logins, user creation, permission violations, every data modification), immutable audit logs.
 
-**To do:** every route that currently returns `501 ... is not implemented yet`.
+**Done (services):** all 9 services, every route implemented, with tests (`python -m pytest`).
+
+**Full working examples:** look at `services/assets/routes.py` (CRUD + search) and
+`services/incidents/routes.py` (status lifecycle, "own records only" checks, calling another service).
 
 ## How to implement a route
 
