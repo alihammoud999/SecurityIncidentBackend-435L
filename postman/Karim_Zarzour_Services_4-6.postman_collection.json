@@ -1,0 +1,2146 @@
+{
+  "info": {
+    "name": "Karim Zarzour - Services 4-6",
+    "description": "Services 4 (Threat Intelligence), 5 (Security Audit Logging) and 6 (Security Reports), developed by Karim Zarzour. Run the 'Login' requests first: each saves its role's token. Then run the requests in order on a freshly reset database so the ids match.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:5000"
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "analystToken",
+      "value": ""
+    },
+    {
+      "key": "employeeToken",
+      "value": ""
+    },
+    {
+      "key": "auditorToken",
+      "value": ""
+    },
+    {
+      "key": "today",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Login",
+      "item": [
+        {
+          "name": "Login as admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    pm.collectionVariables.set('adminToken', pm.response.json().data.token);",
+                  "}",
+                  "pm.test('Login succeeded', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"admin\",\n    \"password\": \"Passw0rd!\"\n}"
+            },
+            "url": "{{baseUrl}}/users/login",
+            "description": "Logs in the seeded 'admin' account and saves the token in {{adminToken}}."
+          }
+        },
+        {
+          "name": "Login as analyst",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    pm.collectionVariables.set('analystToken', pm.response.json().data.token);",
+                  "}",
+                  "pm.test('Login succeeded', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"analyst\",\n    \"password\": \"Passw0rd!\"\n}"
+            },
+            "url": "{{baseUrl}}/users/login",
+            "description": "Logs in the seeded 'analyst' account and saves the token in {{analystToken}}."
+          }
+        },
+        {
+          "name": "Login as employee",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    pm.collectionVariables.set('employeeToken', pm.response.json().data.token);",
+                  "}",
+                  "pm.test('Login succeeded', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"employee\",\n    \"password\": \"Passw0rd!\"\n}"
+            },
+            "url": "{{baseUrl}}/users/login",
+            "description": "Logs in the seeded 'employee' account and saves the token in {{employeeToken}}."
+          }
+        },
+        {
+          "name": "Login as auditor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    pm.collectionVariables.set('auditorToken', pm.response.json().data.token);",
+                  "}",
+                  "pm.test('Login succeeded', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"auditor\",\n    \"password\": \"Passw0rd!\"\n}"
+            },
+            "url": "{{baseUrl}}/users/login",
+            "description": "Logs in the seeded 'auditor' account and saves the token in {{auditorToken}}."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Service 4 - Threat Intelligence",
+      "item": [
+        {
+          "name": "Add Threat Indicator (POST /threats)",
+          "item": [
+            {
+              "name": "01 Add Threat - IP Address (High)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "url": "{{baseUrl}}/threats",
+                "description": "Developed by Karim Zarzour. Adds a malicious IP indicator. (token: admin)",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"threat_type\": \"IP Address\",\n    \"threat_value\": \"185.220.101.45\",\n    \"description\": \"Tor exit node used in SSH brute-force attacks\",\n    \"severity_level\": \"High\",\n    \"source\": \"AbuseIPDB\"\n}"
+                }
+              }
+            },
+            {
+              "name": "02 Add Threat - Domain (Critical)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "url": "{{baseUrl}}/threats",
+                "description": "Developed by Karim Zarzour. Adds a phishing domain indicator. (token: admin)",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"threat_type\": \"Domain\",\n    \"threat_value\": \"malicious-login-portal.com\",\n    \"description\": \"Phishing site imitating the company login page\",\n    \"severity_level\": \"Critical\",\n    \"source\": \"PhishTank\"\n}"
+                }
+              }
+            },
+            {
+              "name": "03 Add Threat - File Hash (Critical)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "url": "{{baseUrl}}/threats",
+                "description": "Developed by Karim Zarzour. Adds a SHA-256 malware hash. (token: admin)",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"threat_type\": \"File Hash\",\n    \"threat_value\": \"275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f\",\n    \"description\": \"SHA-256 of a known malicious file (EICAR test sample)\",\n    \"severity_level\": \"Critical\",\n    \"source\": \"VirusTotal\"\n}"
+                }
+              }
+            },
+            {
+              "name": "04 Add Threat - Malware Signature (Medium)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "url": "{{baseUrl}}/threats",
+                "description": "Developed by Karim Zarzour. Adds a malware signature. (token: admin)",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"threat_type\": \"Malware Signature\",\n    \"threat_value\": \"Trojan.Emotet.Gen\",\n    \"description\": \"Emotet banking trojan loader signature\",\n    \"severity_level\": \"Medium\",\n    \"source\": \"Internal SOC\"\n}"
+                }
+              }
+            },
+            {
+              "name": "05 Add Threat - Other (Low)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "url": "{{baseUrl}}/threats",
+                "description": "Developed by Karim Zarzour. Adds an 'Other' indicator. (token: admin)",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"threat_type\": \"Other\",\n    \"threat_value\": \"Email subject: Urgent invoice payment required\",\n    \"description\": \"Recurring phishing email subject line\",\n    \"severity_level\": \"Low\",\n    \"source\": \"Internal SOC\"\n}"
+                }
+              }
+            },
+            {
+              "name": "06 Add Threat - Duplicate (409)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "url": "{{baseUrl}}/threats",
+                "description": "Developed by Karim Zarzour. Same type and value as request 01: rejected as duplicate. (token: admin)",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"threat_type\": \"IP Address\",\n    \"threat_value\": \"185.220.101.45\",\n    \"description\": \"Same IP reported again\",\n    \"severity_level\": \"High\",\n    \"source\": \"AlienVault OTX\"\n}"
+                }
+              }
+            },
+            {
+              "name": "07 Add Threat - Invalid IP format (400)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "url": "{{baseUrl}}/threats",
+                "description": "Developed by Karim Zarzour. IP Address type with an invalid IP. (token: admin)",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"threat_type\": \"IP Address\",\n    \"threat_value\": \"999.300.1.1\",\n    \"description\": \"Tor exit node used in SSH brute-force attacks\",\n    \"severity_level\": \"High\",\n    \"source\": \"AbuseIPDB\"\n}"
+                }
+              }
+            },
+            {
+              "name": "08 Add Threat - Invalid severity (400)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "url": "{{baseUrl}}/threats",
+                "description": "Developed by Karim Zarzour. Severity not in Low/Medium/High/Critical. (token: admin)",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"threat_type\": \"IP Address\",\n    \"threat_value\": \"45.9.20.1\",\n    \"description\": \"Tor exit node used in SSH brute-force attacks\",\n    \"severity_level\": \"Extreme\",\n    \"source\": \"AbuseIPDB\"\n}"
+                }
+              }
+            },
+            {
+              "name": "09 Add Threat - Missing fields (400)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "url": "{{baseUrl}}/threats",
+                "description": "Developed by Karim Zarzour. Only the type is sent. (token: admin)",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"threat_type\": \"Domain\"\n}"
+                }
+              }
+            },
+            {
+              "name": "10 Add Threat - Analyst not allowed (403)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{analystToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "url": "{{baseUrl}}/threats",
+                "description": "Developed by Karim Zarzour. Analysts cannot add threats. (token: analyst)",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"threat_type\": \"Domain\",\n    \"threat_value\": \"evil-updates.net\",\n    \"description\": \"Fake update site\",\n    \"severity_level\": \"High\",\n    \"source\": \"PhishTank\"\n}"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Retrieve Threat Indicators (GET /threats, /threats/{id})",
+          "item": [
+            {
+              "name": "11 Retrieve All Threat Indicators",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{analystToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/threats",
+                "description": "Developed by Karim Zarzour. Lists every threat. (token: analyst)"
+              }
+            },
+            {
+              "name": "12 Retrieve Specific Threat Indicator - existing",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{auditorToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/threats/1",
+                "description": "Developed by Karim Zarzour. Threat with id 1. (token: auditor)"
+              }
+            },
+            {
+              "name": "13 Retrieve Specific Threat Indicator - not found (404)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{auditorToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/threats/999",
+                "description": "Developed by Karim Zarzour. Threat id that does not exist. (token: auditor)"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search Threat Indicators (GET /threats/search)",
+          "item": [
+            {
+              "name": "14 Search - by threat type",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{analystToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/threats/search?threat_type=Domain",
+                "description": "Developed by Karim Zarzour. Exact type match. (token: analyst)"
+              }
+            },
+            {
+              "name": "15 Search - by severity",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{analystToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/threats/search?severity_level=Critical",
+                "description": "Developed by Karim Zarzour. Exact severity. (token: analyst)"
+              }
+            },
+            {
+              "name": "16 Search - by source (partial)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{analystToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/threats/search?source=virus",
+                "description": "Developed by Karim Zarzour. Case-insensitive partial match on source. (token: analyst)"
+              }
+            },
+            {
+              "name": "17 Search - by threat value (partial)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{analystToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/threats/search?threat_value=185.220",
+                "description": "Developed by Karim Zarzour. Partial match on value. (token: analyst)"
+              }
+            },
+            {
+              "name": "18 Search - combined filters",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{auditorToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/threats/search?severity_level=Critical&threat_type=File Hash",
+                "description": "Developed by Karim Zarzour. Filters combined with AND (auditor allowed). (token: auditor)"
+              }
+            },
+            {
+              "name": "19 Search - no results",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{analystToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/threats/search?severity_level=Low&source=AbuseIPDB",
+                "description": "Developed by Karim Zarzour. Valid search with no matching records: empty list. (token: analyst)"
+              }
+            },
+            {
+              "name": "20 Search - invalid severity (400)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{analystToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/threats/search?severity_level=Extreme",
+                "description": "Developed by Karim Zarzour. Invalid filter value. (token: analyst)"
+              }
+            },
+            {
+              "name": "21 Search - employee not allowed (403)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{employeeToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/threats/search?threat_type=Domain",
+                "description": "Developed by Karim Zarzour. Regular users have no access to threat intelligence. (token: employee)"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Threat Information (PUT /threats/{id})",
+          "item": [
+            {
+              "name": "22 Update - BEFORE (get threat 1)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/threats/1",
+                "description": "Developed by Karim Zarzour. Threat 1 before updating. (token: admin)"
+              }
+            },
+            {
+              "name": "23 Update Threat Information",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PUT",
+                "url": "{{baseUrl}}/threats/1",
+                "description": "Developed by Karim Zarzour. Updates severity, source and description. (token: admin)",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"description\": \"Tor exit node used in SSH brute-force and credential stuffing attacks\",\n    \"severity_level\": \"Critical\",\n    \"source\": \"CrowdStrike Falcon Intelligence\"\n}"
+                }
+              }
+            },
+            {
+              "name": "24 Update - AFTER (get threat 1)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/threats/1",
+                "description": "Developed by Karim Zarzour. Threat 1 after updating. (token: admin)"
+              }
+            },
+            {
+              "name": "25 Update - invalid severity (400)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PUT",
+                "url": "{{baseUrl}}/threats/1",
+                "description": "Developed by Karim Zarzour. Invalid severity value. (token: admin)",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"severity_level\": \"Extreme\"\n}"
+                }
+              }
+            },
+            {
+              "name": "26 Update - changing threat value not allowed (400)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PUT",
+                "url": "{{baseUrl}}/threats/1",
+                "description": "Developed by Karim Zarzour. Type and value identify the indicator and cannot be changed. (token: admin)",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"threat_value\": \"1.2.3.4\"\n}"
+                }
+              }
+            },
+            {
+              "name": "27 Update - not found (404)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PUT",
+                "url": "{{baseUrl}}/threats/999",
+                "description": "Developed by Karim Zarzour. Threat id that does not exist. (token: admin)",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"source\": \"AbuseIPDB\"\n}"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete Threat Indicator (DELETE /threats/{id})",
+          "item": [
+            {
+              "name": "28 Delete - analyst not allowed (403)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{analystToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "DELETE",
+                "url": "{{baseUrl}}/threats/5",
+                "description": "Developed by Karim Zarzour. Analysts cannot delete threats. (token: analyst)"
+              }
+            },
+            {
+              "name": "29 Delete Threat Indicator",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "DELETE",
+                "url": "{{baseUrl}}/threats/5",
+                "description": "Developed by Karim Zarzour. Admin deletes threat 5. (token: admin)"
+              }
+            },
+            {
+              "name": "30 Delete - verify deleted (404)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/threats/5",
+                "description": "Developed by Karim Zarzour. Threat 5 no longer exists. (token: admin)"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Service 5 - Security Audit Logging",
+      "description": "Run on a freshly reset database, after the 4 Login requests, in order: the log ids (9, 10, ...) and the user id 5 depend on it.",
+      "item": [
+        {
+          "name": "Generate activity (creates log records)",
+          "item": [
+            {
+              "name": "01 Activity - failed login (generates LOGIN_FAILED)",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"username\": \"admin\",\n    \"password\": \"WrongPass1!\"\n}"
+                },
+                "url": "{{baseUrl}}/users/login",
+                "description": "Wrong password: 401, recorded automatically as LOGIN_FAILED. Does not change saved tokens."
+              }
+            },
+            {
+              "name": "02 Retrieve All Logs - no token (401)",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/logs",
+                "description": "Developed by Karim Zarzour. No Authorization header: rejected and recorded as UNAUTHENTICATED_ACCESS. (no token)"
+              }
+            },
+            {
+              "name": "03 Activity - admin registers user lhaddad (generates USER_CREATED)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "url": "{{baseUrl}}/users/register",
+                "description": "Developed by Karim Zarzour. Creates user 5, who never logs in (used for the empty Logs By User result). (token: admin)",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"full_name\": \"Lina Haddad\",\n    \"username\": \"lhaddad\",\n    \"email\": \"lhaddad@example.com\",\n    \"password\": \"Str0ng!Pass\",\n    \"department\": \"Human Resources\",\n    \"role\": \"employee\"\n}"
+                }
+              }
+            },
+            {
+              "name": "04 Activity - admin adds a threat (generates THREAT_ADDED)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "url": "{{baseUrl}}/threats",
+                "description": "Developed by Karim Zarzour. A threat intelligence change, recorded automatically. (token: admin)",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"threat_type\": \"Domain\",\n    \"threat_value\": \"evil-updates.net\",\n    \"description\": \"Fake software update site delivering malware\",\n    \"severity_level\": \"High\",\n    \"source\": \"PhishTank\"\n}"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Log Record (POST /logs)",
+          "item": [
+            {
+              "name": "05 Create Log Record - Information (user 2)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "url": "{{baseUrl}}/logs",
+                "description": "Developed by Karim Zarzour. Manual log for the analyst. (token: admin)",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"user_id\": 2,\n    \"action\": \"MANUAL_REVIEW\",\n    \"description\": \"Analyst reviewed firewall alerts for the finance subnet\",\n    \"severity_level\": \"Information\",\n    \"related_service\": \"incidents\"\n}"
+                }
+              }
+            },
+            {
+              "name": "06 Create Log Record - Warning (user 3)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "url": "{{baseUrl}}/logs",
+                "description": "Developed by Karim Zarzour. Manual log for the employee. (token: admin)",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"user_id\": 3,\n    \"action\": \"LAPTOP_REPORTED_LOST\",\n    \"description\": \"Employee reported a lost company laptop (asset tag WS-207)\",\n    \"severity_level\": \"Warning\",\n    \"related_service\": \"assets\"\n}"
+                }
+              }
+            },
+            {
+              "name": "07 Create Log Record - Critical (user 2)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "url": "{{baseUrl}}/logs",
+                "description": "Developed by Karim Zarzour. Manual critical log. (token: admin)",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"user_id\": 2,\n    \"action\": \"MALWARE_ESCALATION\",\n    \"description\": \"Analyst escalated an Emotet detection on WS-114 to incident response\",\n    \"severity_level\": \"Critical\",\n    \"related_service\": \"threats\"\n}"
+                }
+              }
+            },
+            {
+              "name": "08 Create Log Record - invalid severity (400)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "url": "{{baseUrl}}/logs",
+                "description": "Developed by Karim Zarzour. Severity not allowed. (token: admin)",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"user_id\": 2,\n    \"action\": \"MANUAL_REVIEW\",\n    \"description\": \"Analyst reviewed firewall alerts for the finance subnet\",\n    \"severity_level\": \"Urgent\",\n    \"related_service\": \"incidents\"\n}"
+                }
+              }
+            },
+            {
+              "name": "09 Create Log Record - user does not exist (404)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "url": "{{baseUrl}}/logs",
+                "description": "Developed by Karim Zarzour. user_id 999 does not exist. (token: admin)",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"user_id\": 999,\n    \"action\": \"MANUAL_REVIEW\",\n    \"description\": \"Analyst reviewed firewall alerts for the finance subnet\",\n    \"severity_level\": \"Information\",\n    \"related_service\": \"incidents\"\n}"
+                }
+              }
+            },
+            {
+              "name": "10 Create Log Record - invalid related service (400)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "url": "{{baseUrl}}/logs",
+                "description": "Developed by Karim Zarzour. Unknown service name. (token: admin)",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"user_id\": 2,\n    \"action\": \"MANUAL_REVIEW\",\n    \"description\": \"Analyst reviewed firewall alerts for the finance subnet\",\n    \"severity_level\": \"Information\",\n    \"related_service\": \"payroll\"\n}"
+                }
+              }
+            },
+            {
+              "name": "11 Create Log Record - missing fields (400)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "url": "{{baseUrl}}/logs",
+                "description": "Developed by Karim Zarzour. Only the action is sent. (token: admin)",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"action\": \"MANUAL_REVIEW\"\n}"
+                }
+              }
+            },
+            {
+              "name": "12 Create Log Record - auditor not allowed (403)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{auditorToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "url": "{{baseUrl}}/logs",
+                "description": "Developed by Karim Zarzour. Auditors are read-only. (token: auditor)",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"user_id\": 2,\n    \"action\": \"MANUAL_REVIEW\",\n    \"description\": \"Analyst reviewed firewall alerts for the finance subnet\",\n    \"severity_level\": \"Information\",\n    \"related_service\": \"incidents\"\n}"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Retrieve Logs (GET /logs, /logs/{id})",
+          "item": [
+            {
+              "name": "13 Retrieve All Logs",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{auditorToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/logs",
+                "description": "Developed by Karim Zarzour. Every audit record. (token: auditor)"
+              }
+            },
+            {
+              "name": "14 Retrieve All Logs - employee not allowed (403)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{employeeToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/logs",
+                "description": "Developed by Karim Zarzour. No audit log access. (token: employee)"
+              }
+            },
+            {
+              "name": "15 Retrieve Specific Log - existing",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{analystToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/logs/9",
+                "description": "Developed by Karim Zarzour. Log 9 (created by request 05). (token: analyst)"
+              }
+            },
+            {
+              "name": "16 Retrieve Specific Log - not found (404)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{analystToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/logs/99999",
+                "description": "Developed by Karim Zarzour. Log id that does not exist. (token: analyst)"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search Logs (GET /logs/search)",
+          "item": [
+            {
+              "name": "17 Search Logs - by action (partial)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{analystToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/logs/search?action=LOGIN",
+                "description": "Developed by Karim Zarzour. LOGIN matches LOGIN_SUCCESS and LOGIN_FAILED. (token: analyst)"
+              }
+            },
+            {
+              "name": "18 Search Logs - by severity",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{analystToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/logs/search?severity_level=Warning",
+                "description": "Developed by Karim Zarzour. Exact severity. (token: analyst)"
+              }
+            },
+            {
+              "name": "19 Search Logs - by related service",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{auditorToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/logs/search?related_service=threats",
+                "description": "Developed by Karim Zarzour. Exact service name. (token: auditor)"
+              }
+            },
+            {
+              "name": "20 Search Logs - by user",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{auditorToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/logs/search?user_id=2",
+                "description": "Developed by Karim Zarzour. Logs of user 2 (analyst). (token: auditor)"
+              }
+            },
+            {
+              "name": "21 Search Logs - by date (today)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{auditorToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/logs/search?date={{today}}",
+                "description": "Developed by Karim Zarzour. Whole UTC day; {{today}} is set by the pre-request script. (token: auditor)"
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.collectionVariables.set('today', new Date().toISOString().slice(0, 10));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "22 Search Logs - combined filters",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/logs/search?user_id=1&severity_level=Information",
+                "description": "Developed by Karim Zarzour. Filters combined with AND. (token: admin)"
+              }
+            },
+            {
+              "name": "23 Search Logs - date range with no results",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/logs/search?date_from=2020-01-01&date_to=2020-12-31",
+                "description": "Developed by Karim Zarzour. Valid search, empty list. (token: admin)"
+              }
+            },
+            {
+              "name": "24 Search Logs - invalid severity (400)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{analystToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/logs/search?severity_level=Urgent",
+                "description": "Developed by Karim Zarzour. Invalid filter value. (token: analyst)"
+              }
+            },
+            {
+              "name": "25 Search Logs - employee not allowed (403)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{employeeToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/logs/search?action=LOGIN",
+                "description": "Developed by Karim Zarzour. No audit log access. (token: employee)"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Retrieve Logs By User (GET /logs/user/{user_id})",
+          "item": [
+            {
+              "name": "26 Retrieve Logs By User - user with logs",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{auditorToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/logs/user/2",
+                "description": "Developed by Karim Zarzour. Logs of user 2 (analyst). (token: auditor)"
+              }
+            },
+            {
+              "name": "27 Retrieve Logs By User - user with no logs",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/logs/user/5",
+                "description": "Developed by Karim Zarzour. User 5 (lhaddad) has no logs: 200 with an empty list. (token: admin)"
+              }
+            },
+            {
+              "name": "28 Retrieve Logs By User - user not found (404)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/logs/user/999",
+                "description": "Developed by Karim Zarzour. No user 999. (token: admin)"
+              }
+            },
+            {
+              "name": "29 Retrieve Logs By User - analyst not allowed (403)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{analystToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/logs/user/2",
+                "description": "Developed by Karim Zarzour. Analysts cannot list logs by user. (token: analyst)"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete Logs (DELETE /logs/{id}) and immutability",
+          "item": [
+            {
+              "name": "30 Delete Logs - analyst not allowed (403)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{analystToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "DELETE",
+                "url": "{{baseUrl}}/logs/10",
+                "description": "Developed by Karim Zarzour. Analysts cannot delete audit records. (token: analyst)"
+              }
+            },
+            {
+              "name": "31 Delete Logs",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "DELETE",
+                "url": "{{baseUrl}}/logs/10",
+                "description": "Developed by Karim Zarzour. Admin deletes log 10; a LOG_DELETED entry is recorded. (token: admin)"
+              }
+            },
+            {
+              "name": "32 Delete Logs - verify deleted (404)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/logs/10",
+                "description": "Developed by Karim Zarzour. Log 10 no longer exists. (token: admin)"
+              }
+            },
+            {
+              "name": "33 Modify Log - blocked (405)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PUT",
+                "url": "{{baseUrl}}/logs/1",
+                "description": "Developed by Karim Zarzour. Audit logs cannot be modified; the attempt is recorded as LOG_MODIFICATION_BLOCKED. (token: admin)",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"action\": \"TAMPERED\"\n}"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Service 6 - Security Reports",
+      "description": "Run on a freshly reset database, after the 4 Login requests, in order: the report numbers depend on it. Reports collect their data from the other services' APIs with the caller's token.",
+      "item": [
+        {
+          "name": "Generate data and activity",
+          "item": [
+            {
+              "name": "01 Data - add threat: IP Address (High)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "url": "{{baseUrl}}/threats",
+                "description": "Developed by Karim Zarzour. Threat data for the Threat Report (Service 4 API). (token: admin)",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"threat_type\": \"IP Address\",\n    \"threat_value\": \"185.220.101.45\",\n    \"description\": \"Tor exit node used in SSH brute-force attacks\",\n    \"severity_level\": \"High\",\n    \"source\": \"AbuseIPDB\"\n}"
+                }
+              }
+            },
+            {
+              "name": "02 Data - add threat: Domain (Critical)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "url": "{{baseUrl}}/threats",
+                "description": "Developed by Karim Zarzour. Threat data for the Threat Report (Service 4 API). (token: admin)",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"threat_type\": \"Domain\",\n    \"threat_value\": \"malicious-login-portal.com\",\n    \"description\": \"Phishing site imitating the company login page\",\n    \"severity_level\": \"Critical\",\n    \"source\": \"PhishTank\"\n}"
+                }
+              }
+            },
+            {
+              "name": "03 Data - add threat: Domain (High)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "url": "{{baseUrl}}/threats",
+                "description": "Developed by Karim Zarzour. Threat data for the Threat Report (Service 4 API). (token: admin)",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"threat_type\": \"Domain\",\n    \"threat_value\": \"evil-updates.net\",\n    \"description\": \"Fake software update site delivering malware\",\n    \"severity_level\": \"High\",\n    \"source\": \"PhishTank\"\n}"
+                }
+              }
+            },
+            {
+              "name": "04 Data - add threat: File Hash SHA-256 (Critical)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "url": "{{baseUrl}}/threats",
+                "description": "Developed by Karim Zarzour. Threat data for the Threat Report (Service 4 API). (token: admin)",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"threat_type\": \"File Hash\",\n    \"threat_value\": \"275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f\",\n    \"description\": \"SHA-256 of a known malicious file (EICAR test sample)\",\n    \"severity_level\": \"Critical\",\n    \"source\": \"VirusTotal\"\n}"
+                }
+              }
+            },
+            {
+              "name": "05 Data - add threat: File Hash MD5 (Medium)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "url": "{{baseUrl}}/threats",
+                "description": "Developed by Karim Zarzour. Threat data for the Threat Report (Service 4 API). (token: admin)",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"threat_type\": \"File Hash\",\n    \"threat_value\": \"44d88612fea8a8f36de82e1278abb02f\",\n    \"description\": \"MD5 of a known malicious file (EICAR test sample)\",\n    \"severity_level\": \"Medium\",\n    \"source\": \"VirusTotal\"\n}"
+                }
+              }
+            },
+            {
+              "name": "06 Data - add threat: Malware Signature (Medium)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "url": "{{baseUrl}}/threats",
+                "description": "Developed by Karim Zarzour. Threat data for the Threat Report (Service 4 API). (token: admin)",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"threat_type\": \"Malware Signature\",\n    \"threat_value\": \"Trojan.Emotet.Gen\",\n    \"description\": \"Emotet banking trojan loader signature\",\n    \"severity_level\": \"Medium\",\n    \"source\": \"Internal SOC\"\n}"
+                }
+              }
+            },
+            {
+              "name": "07 Data - add threat: Other (Low)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "url": "{{baseUrl}}/threats",
+                "description": "Developed by Karim Zarzour. Threat data for the Threat Report (Service 4 API). (token: admin)",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"threat_type\": \"Other\",\n    \"threat_value\": \"Email subject: Urgent invoice payment required\",\n    \"description\": \"Recurring phishing email subject line\",\n    \"severity_level\": \"Low\",\n    \"source\": \"Internal SOC\"\n}"
+                }
+              }
+            },
+            {
+              "name": "08 Activity - failed login as analyst (generates LOGIN_FAILED)",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"username\": \"analyst\",\n    \"password\": \"WrongPass1!\"\n}"
+                },
+                "url": "{{baseUrl}}/users/login",
+                "description": "Wrong password: 401, recorded automatically as LOGIN_FAILED. Does not change saved tokens."
+              }
+            },
+            {
+              "name": "09 Activity - failed login as employee (generates LOGIN_FAILED)",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"username\": \"employee\",\n    \"password\": \"WrongPass1!\"\n}"
+                },
+                "url": "{{baseUrl}}/users/login",
+                "description": "Wrong password: 401, recorded automatically as LOGIN_FAILED. Does not change saved tokens."
+              }
+            },
+            {
+              "name": "10 Activity - employee tries to read threats (generates PERMISSION_DENIED)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{employeeToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/threats",
+                "description": "Developed by Karim Zarzour. Regular users have no threat access: 403, recorded in the audit logs. (token: employee)"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Generate Threat Report (GET /reports/threats)",
+          "item": [
+            {
+              "name": "11 Generate Threat Report",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/reports/threats",
+                "description": "Developed by Karim Zarzour. Totals, by severity, by type and the 5 most recently added threats, collected from GET /threats. (token: admin)"
+              }
+            },
+            {
+              "name": "12 Generate Threat Report - auditor",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{auditorToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/reports/threats",
+                "description": "Developed by Karim Zarzour. Auditors may generate reports. (token: auditor)"
+              }
+            },
+            {
+              "name": "13 Generate Threat Report - analyst not allowed (403)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{analystToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/reports/threats",
+                "description": "Developed by Karim Zarzour. No report access for analysts. (token: analyst)"
+              }
+            },
+            {
+              "name": "14 Generate Threat Report - employee not allowed (403)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{employeeToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/reports/threats",
+                "description": "Developed by Karim Zarzour. No report access for regular users. (token: employee)"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Generate Activity Report (GET /reports/activity)",
+          "item": [
+            {
+              "name": "15 Generate Activity Report",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{auditorToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/reports/activity",
+                "description": "Developed by Karim Zarzour. Total activities, login attempts, failed logins and most performed actions, collected from GET /logs. (token: auditor)"
+              }
+            },
+            {
+              "name": "16 Generate Activity Report - analyst not allowed (403)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{analystToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/reports/activity",
+                "description": "Developed by Karim Zarzour. No report access for analysts. (token: analyst)"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Summary, Incident, Asset and Vulnerability Reports",
+          "item": [
+            {
+              "name": "17 Generate Security Summary Report",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/reports/summary",
+                "description": "Developed by Karim Zarzour. Collects users, assets, incidents, threats and logs. Until all of them are implemented, returns 503 naming the failing service. (token: admin)"
+              }
+            },
+            {
+              "name": "18 Generate Incident Report",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/reports/incidents",
+                "description": "Developed by Karim Zarzour. Collected from GET /incidents. (token: admin)"
+              }
+            },
+            {
+              "name": "19 Generate Asset Report",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/reports/assets",
+                "description": "Developed by Karim Zarzour. Collected from GET /assets. (token: admin)"
+              }
+            },
+            {
+              "name": "20 Generate Vulnerability Report",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/reports/vulnerabilities",
+                "description": "Developed by Karim Zarzour. Collected from GET /vulnerabilities. (token: admin)"
+              }
+            },
+            {
+              "name": "21 Generate Security Summary Report - analyst not allowed (403)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{analystToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/reports/summary",
+                "description": "Developed by Karim Zarzour. No report access for analysts. (token: analyst)"
+              }
+            },
+            {
+              "name": "22 Generate Security Summary Report - employee not allowed (403)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{employeeToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/reports/summary",
+                "description": "Developed by Karim Zarzour. No report access for regular users. (token: employee)"
+              }
+            },
+            {
+              "name": "23 Generate Security Summary Report - no token (401)",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/reports/summary",
+                "description": "Developed by Karim Zarzour. No Authorization header. (no token)"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
