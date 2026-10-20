@@ -6,15 +6,19 @@ Open -> Under Investigation -> In Progress -> Resolved -> Closed
 
 The severity level must agree with the CVSS score, using the CVSS v3.1 rating bands:
 0.0-3.9 Low, 4.0-6.9 Medium, 7.0-8.9 High, 9.0-10.0 Critical.
+
+High and Critical vulnerabilities automatically send a ``Vulnerability Alert`` to the
+affected asset's owner through the Notification service API (``POST /notifications``).
 """
 
 from flask import Blueprint, request
 
 from common.audit import log_event
 from common.auth import author, require_roles
-from common.constants import LogSeverity, Role, Severity, VulnerabilityStatus
-from common.errors import Conflict, NotFound, ValidationError
+from common.constants import LogSeverity, NotificationType, Role, Severity, VulnerabilityStatus
+from common.errors import APIError, Conflict, NotFound, ValidationError
 from common.responses import get_json_body, success
+from common.service_client import ServiceClient
 from common.validators import (clean_string, reject_unknown_fields, require_fields, validate_choice,
                                validate_cve, validate_cvss, validate_date, validate_positive_int,
                                validate_transition)
@@ -28,6 +32,8 @@ assets = AssetRepository()
 
 #: Statuses in which a vulnerability can have a resolution date.
 RESOLVED_STATUSES = (VulnerabilityStatus.RESOLVED, VulnerabilityStatus.CLOSED)
+#: Severities that trigger an automatic Vulnerability Alert notification.
+ALERT_SEVERITIES = (Severity.HIGH, Severity.CRITICAL)
 SEARCH_FILTERS = ("cve_identifier", "severity_level", "affected_asset_id", "status", "title")
 
 
@@ -48,6 +54,32 @@ def check_severity_matches_cvss(severity, score):
     if severity != expected:
         raise ValidationError(f"severity_level '{severity}' does not match cvss_score {score} "
                               f"(a score of {score} is '{expected}')")
+
+
+def send_vulnerability_alert(vulnerability, asset):
+    """Notify the asset owner of a High/Critical vulnerability through the Notification service.
+
+    Best effort: if the Notification service fails, the failure is logged and the
+    vulnerability is still created.
+
+    :return: The created notification, or ``None`` if no alert was sent
+    """
+    if vulnerability["severity_level"] not in ALERT_SEVERITIES or not asset["owner_id"]:
+        return None
+    try:
+        return ServiceClient().post("/notifications", json={
+            "user_id": asset["owner_id"],
+            "title": f"{vulnerability['severity_level']} vulnerability on {asset['asset_name']}",
+            "message": f"{vulnerability['cve_identifier']} ({vulnerability['title']}, CVSS "
+                       f"{vulnerability['cvss_score']}) was found on your asset '{asset['asset_name']}'.",
+            "notification_type": NotificationType.VULNERABILITY_ALERT,
+            "severity_level": vulnerability["severity_level"],
+        })
+    except APIError as error:
+        log_event("NOTIFICATION_FAILED", f"Vulnerability Alert for vulnerability "
+                                         f"{vulnerability['vulnerability_id']} not sent: {error.message}",
+                  severity=LogSeverity.ERROR)
+        return None
 
 
 def find_vulnerability_or_404(vulnerability_id):
@@ -83,7 +115,8 @@ def add_vulnerability():
     asset_id = validate_positive_int(data["affected_asset_id"], "affected_asset_id")
     source = clean_string(data["discovery_source"], "discovery_source", max_length=100)
 
-    if assets.find_by_id(asset_id) is None:
+    asset = assets.find_by_id(asset_id)
+    if asset is None:
         raise NotFound(f"Asset with id {asset_id} not found")
     if vulnerabilities.find_one_where(cve_identifier=cve, affected_asset_id=asset_id):
         raise Conflict(f"{cve} is already recorded for asset {asset_id}")
@@ -101,7 +134,12 @@ def add_vulnerability():
     })
     log_event("VULNERABILITY_CREATED", f"{cve} ({severity}, CVSS {cvss}) added on asset {asset_id}",
               severity=LogSeverity.WARNING if severity == Severity.CRITICAL else LogSeverity.INFO)
-    return success(vulnerability, "Vulnerability created successfully", 201)
+    message = "Vulnerability created successfully"
+    alert = send_vulnerability_alert(vulnerability, asset)
+    if alert:
+        message += (f". Vulnerability Alert (notification {alert['notification_id']}) "
+                    f"sent to the asset owner (user {alert['user_id']})")
+    return success(vulnerability, message, 201)
 
 
 @bp.route("/vulnerabilities", methods=["GET"])

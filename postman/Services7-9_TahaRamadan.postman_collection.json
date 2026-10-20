@@ -7,7 +7,7 @@
   "item": [
     {
       "name": "0. Setup - Log in as each role",
-      "description": "Run these 4 first. Each saves its token into a collection variable (adminToken, analystToken, auditorToken, employeeToken) used by the requests below.",
+      "description": "Run these 4 first. Each saves its token (adminToken, analystToken, ...) and user id (adminId, analystId, ...) into collection variables used below.",
       "item": [
         {
           "name": "Login as admin",
@@ -20,6 +20,7 @@
                   "pm.test('Status is 200', () => pm.response.to.have.status(200));",
                   "if (pm.response.code < 300) {",
                   "    pm.collectionVariables.set('adminToken', pm.response.json().data.token);",
+                  "    pm.collectionVariables.set('adminId', pm.response.json().data.user.user_id);",
                   "}"
                 ]
               }
@@ -34,7 +35,7 @@
               }
             ],
             "url": "{{baseUrl}}/users/login",
-            "description": "Logs in the seeded 'admin' account and saves adminToken.\n\nExpected status: 200. Route developed by Taha Ramadan.",
+            "description": "Logs in the seeded 'admin' account and saves adminToken and adminId.\n\nExpected status: 200. Route developed by Taha Ramadan.",
             "auth": {
               "type": "noauth"
             },
@@ -60,6 +61,7 @@
                   "pm.test('Status is 200', () => pm.response.to.have.status(200));",
                   "if (pm.response.code < 300) {",
                   "    pm.collectionVariables.set('analystToken', pm.response.json().data.token);",
+                  "    pm.collectionVariables.set('analystId', pm.response.json().data.user.user_id);",
                   "}"
                 ]
               }
@@ -74,7 +76,7 @@
               }
             ],
             "url": "{{baseUrl}}/users/login",
-            "description": "Logs in the seeded 'analyst' account and saves analystToken.\n\nExpected status: 200. Route developed by Taha Ramadan.",
+            "description": "Logs in the seeded 'analyst' account and saves analystToken and analystId.\n\nExpected status: 200. Route developed by Taha Ramadan.",
             "auth": {
               "type": "noauth"
             },
@@ -100,6 +102,7 @@
                   "pm.test('Status is 200', () => pm.response.to.have.status(200));",
                   "if (pm.response.code < 300) {",
                   "    pm.collectionVariables.set('auditorToken', pm.response.json().data.token);",
+                  "    pm.collectionVariables.set('auditorId', pm.response.json().data.user.user_id);",
                   "}"
                 ]
               }
@@ -114,7 +117,7 @@
               }
             ],
             "url": "{{baseUrl}}/users/login",
-            "description": "Logs in the seeded 'auditor' account and saves auditorToken.\n\nExpected status: 200. Route developed by Taha Ramadan.",
+            "description": "Logs in the seeded 'auditor' account and saves auditorToken and auditorId.\n\nExpected status: 200. Route developed by Taha Ramadan.",
             "auth": {
               "type": "noauth"
             },
@@ -140,6 +143,7 @@
                   "pm.test('Status is 200', () => pm.response.to.have.status(200));",
                   "if (pm.response.code < 300) {",
                   "    pm.collectionVariables.set('employeeToken', pm.response.json().data.token);",
+                  "    pm.collectionVariables.set('employeeId', pm.response.json().data.user.user_id);",
                   "}"
                 ]
               }
@@ -154,7 +158,7 @@
               }
             ],
             "url": "{{baseUrl}}/users/login",
-            "description": "Logs in the seeded 'employee' account and saves employeeToken.\n\nExpected status: 200. Route developed by Taha Ramadan.",
+            "description": "Logs in the seeded 'employee' account and saves employeeToken and employeeId.\n\nExpected status: 200. Route developed by Taha Ramadan.",
             "auth": {
               "type": "noauth"
             },
@@ -1735,6 +1739,1447 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Service 8 - Notification and Alert Management (Taha Ramadan)",
+      "description": "Developed by Taha Ramadan. Notifications start as Unread and become Read (with read_date). Analysts and employees only see their own notifications; admins and auditors see all. High/Critical vulnerabilities automatically notify the asset owner through POST /notifications.",
+      "item": [
+        {
+          "name": "1. Create Notification",
+          "description": "POST /notifications (Security Administrator; also called by other services)",
+          "item": [
+            {
+              "name": "Create - Security Alert for analyst (High)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                      "if (pm.response.code < 300) {",
+                      "    pm.collectionVariables.set('notifSecurity', pm.response.json().data.notification_id);",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/notifications",
+                "description": "Alerts the analyst about a brute-force attack.\n\nExpected status: 201. Route developed by Taha Ramadan.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"user_id\": {{analystId}},\n    \"title\": \"Brute-force attack on VPN gateway\",\n    \"message\": \"More than 200 failed VPN logins from 185.220.101.4 in 10 minutes. Please investigate.\",\n    \"notification_type\": \"Security Alert\",\n    \"severity_level\": \"High\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create - Threat Alert for analyst (Critical)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                      "if (pm.response.code < 300) {",
+                      "    pm.collectionVariables.set('notifThreat', pm.response.json().data.notification_id);",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/notifications",
+                "description": "Critical threat alert for the analyst.\n\nExpected status: 201. Route developed by Taha Ramadan.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"user_id\": {{analystId}},\n    \"title\": \"New ransomware IOC matched\",\n    \"message\": \"Outbound traffic to known LockBit C2 domain detected from Finance Workstation 12.\",\n    \"notification_type\": \"Threat Alert\",\n    \"severity_level\": \"Critical\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create - Incident Assignment for analyst (Medium)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                      "if (pm.response.code < 300) {",
+                      "    pm.collectionVariables.set('notifAssignment', pm.response.json().data.notification_id);",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/notifications",
+                "description": "Incident assignment notice.\n\nExpected status: 201. Route developed by Taha Ramadan.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"user_id\": {{analystId}},\n    \"title\": \"Incident assigned to you\",\n    \"message\": \"You have been assigned the phishing incident reported by the Finance department.\",\n    \"notification_type\": \"Incident Assignment\",\n    \"severity_level\": \"Medium\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create - System Notification for employee (Low)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                      "if (pm.response.code < 300) {",
+                      "    pm.collectionVariables.set('notifSystem', pm.response.json().data.notification_id);",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/notifications",
+                "description": "Low-severity system notice for the employee.\n\nExpected status: 201. Route developed by Taha Ramadan.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"user_id\": {{employeeId}},\n    \"title\": \"Scheduled maintenance\",\n    \"message\": \"The email server will be offline on Saturday from 22:00 to 23:00.\",\n    \"notification_type\": \"System Notification\",\n    \"severity_level\": \"Low\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create - Security Alert for employee (Medium)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                      "if (pm.response.code < 300) {",
+                      "    pm.collectionVariables.set('notifEmployee', pm.response.json().data.notification_id);",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/notifications",
+                "description": "Second employee notification (gives the search more data).\n\nExpected status: 201. Route developed by Taha Ramadan.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"user_id\": {{employeeId}},\n    \"title\": \"Password expires soon\",\n    \"message\": \"Your password expires in 3 days. Change it to keep access to company systems.\",\n    \"notification_type\": \"Security Alert\",\n    \"severity_level\": \"Medium\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "AUTOMATIC - High vulnerability creates a Vulnerability Alert",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 201', () => pm.response.to.have.status(201));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/vulnerabilities",
+                "description": "Service-to-service call: adding a High vulnerability on the workstation (owned by the employee) makes the Vulnerability service call POST /notifications. The response message names the notification that was created.\n\nExpected status: 201. Route developed by Taha Ramadan.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"title\": \"libwebp Heap Buffer Overflow\",\n    \"description\": \"Crafted WebP image can corrupt memory in the browser on the finance workstation\",\n    \"cve_identifier\": \"CVE-2023-4863\",\n    \"cvss_score\": 8.8,\n    \"severity_level\": \"High\",\n    \"affected_asset_id\": {{assetWorkstation}},\n    \"discovery_source\": \"Endpoint Agent\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create - Invalid notification type (400)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 400', () => pm.response.to.have.status(400));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/notifications",
+                "description": "Only the 5 supported types are accepted.\n\nExpected status: 400. Route developed by Taha Ramadan.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"user_id\": {{analystId}},\n    \"title\": \"Brute-force attack on VPN gateway\",\n    \"message\": \"More than 200 failed VPN logins from 185.220.101.4 in 10 minutes. Please investigate.\",\n    \"notification_type\": \"Spam\",\n    \"severity_level\": \"High\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create - Invalid severity (400)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 400', () => pm.response.to.have.status(400));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/notifications",
+                "description": "Only Low/Medium/High/Critical.\n\nExpected status: 400. Route developed by Taha Ramadan.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"user_id\": {{analystId}},\n    \"title\": \"Brute-force attack on VPN gateway\",\n    \"message\": \"More than 200 failed VPN logins from 185.220.101.4 in 10 minutes. Please investigate.\",\n    \"notification_type\": \"Security Alert\",\n    \"severity_level\": \"Urgent\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create - Missing fields (400)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 400', () => pm.response.to.have.status(400));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/notifications",
+                "description": "Lists every missing field.\n\nExpected status: 400. Route developed by Taha Ramadan.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"user_id\": {{analystId}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create - User not found (404)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 404', () => pm.response.to.have.status(404));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/notifications",
+                "description": "The recipient must exist.\n\nExpected status: 404. Route developed by Taha Ramadan.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"user_id\": 9999,\n    \"title\": \"Brute-force attack on VPN gateway\",\n    \"message\": \"More than 200 failed VPN logins from 185.220.101.4 in 10 minutes. Please investigate.\",\n    \"notification_type\": \"Security Alert\",\n    \"severity_level\": \"High\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create - Analyst UNAUTHORIZED (403)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 403', () => pm.response.to.have.status(403));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/notifications",
+                "description": "Only administrators (or services acting for one) create notifications.\n\nExpected status: 403. Route developed by Taha Ramadan.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{analystToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"user_id\": {{analystId}},\n    \"title\": \"Brute-force attack on VPN gateway\",\n    \"message\": \"More than 200 failed VPN logins from 185.220.101.4 in 10 minutes. Please investigate.\",\n    \"notification_type\": \"Security Alert\",\n    \"severity_level\": \"High\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. Retrieve User Notifications",
+          "description": "GET /notifications/user/{user_id}",
+          "item": [
+            {
+              "name": "Analyst gets own notifications",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/notifications/user/{{analystId}}",
+                "description": "3 notifications, all Unread.\n\nExpected status: 200. Route developed by Taha Ramadan.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{analystToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Employee gets own notifications (includes automatic alert)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/notifications/user/{{employeeId}}",
+                "description": "Includes the Vulnerability Alert generated automatically.\n\nExpected status: 200. Route developed by Taha Ramadan.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{employeeToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Admin gets auditor's notifications - EMPTY result",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/notifications/user/{{auditorId}}",
+                "description": "User exists but has no notifications: empty list, not an error.\n\nExpected status: 200. Route developed by Taha Ramadan.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Auditor gets analyst's notifications",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/notifications/user/{{analystId}}",
+                "description": "Auditors can read anyone's notifications.\n\nExpected status: 200. Route developed by Taha Ramadan.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{auditorToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "User not found (404)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 404', () => pm.response.to.have.status(404));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/notifications/user/9999",
+                "description": "Unknown user id.\n\nExpected status: 404. Route developed by Taha Ramadan.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Employee gets analyst's notifications - UNAUTHORIZED (403)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 403', () => pm.response.to.have.status(403));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/notifications/user/{{analystId}}",
+                "description": "Employees can only see their own.\n\nExpected status: 403. Route developed by Taha Ramadan.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{employeeToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "3. Retrieve Specific Notification",
+          "description": "GET /notifications/{id}",
+          "item": [
+            {
+              "name": "Analyst gets own notification",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/notifications/{{notifSecurity}}",
+                "description": "Full record.\n\nExpected status: 200. Route developed by Taha Ramadan.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{analystToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Auditor gets any notification",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/notifications/{{notifSystem}}",
+                "description": "Read access to all.\n\nExpected status: 200. Route developed by Taha Ramadan.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{auditorToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Invalid ID (404)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 404', () => pm.response.to.have.status(404));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/notifications/9999",
+                "description": "Unknown id.\n\nExpected status: 404. Route developed by Taha Ramadan.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Employee gets analyst's notification - UNAUTHORIZED (403)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 403', () => pm.response.to.have.status(403));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/notifications/{{notifSecurity}}",
+                "description": "Not the employee's notification.\n\nExpected status: 403. Route developed by Taha Ramadan.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{employeeToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "4. Mark Notification as Read",
+          "description": "PUT /notifications/{id}/read (no body)",
+          "item": [
+            {
+              "name": "BEFORE - notification is Unread",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/notifications/{{notifSecurity}}",
+                "description": "Screenshot this (status Unread, read_date null).\n\nExpected status: 200. Route developed by Taha Ramadan.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{analystToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Mark as read (analyst, own)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [],
+                "url": "{{baseUrl}}/notifications/{{notifSecurity}}/read",
+                "description": "Status becomes Read and read_date is set.\n\nExpected status: 200. Route developed by Taha Ramadan.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{analystToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "AFTER - notification is Read",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/notifications/{{notifSecurity}}",
+                "description": "Screenshot this (status Read, read_date filled).\n\nExpected status: 200. Route developed by Taha Ramadan.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{analystToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Mark again - already read (read_date unchanged)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [],
+                "url": "{{baseUrl}}/notifications/{{notifSecurity}}/read",
+                "description": "Idempotent: stays Read and keeps the original read_date.\n\nExpected status: 200. Route developed by Taha Ramadan.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{analystToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Employee marks analyst's notification - UNAUTHORIZED (403)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 403', () => pm.response.to.have.status(403));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [],
+                "url": "{{baseUrl}}/notifications/{{notifThreat}}/read",
+                "description": "Only the owner (or an admin) can mark it.\n\nExpected status: 403. Route developed by Taha Ramadan.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{employeeToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Auditor marks as read - UNAUTHORIZED (403)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 403', () => pm.response.to.have.status(403));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [],
+                "url": "{{baseUrl}}/notifications/{{notifThreat}}/read",
+                "description": "Auditors are read-only.\n\nExpected status: 403. Route developed by Taha Ramadan.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{auditorToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Invalid ID (404)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 404', () => pm.response.to.have.status(404));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [],
+                "url": "{{baseUrl}}/notifications/9999/read",
+                "description": "Unknown id.\n\nExpected status: 404. Route developed by Taha Ramadan.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "5. Search Notifications",
+          "description": "GET /notifications/search?... (admin, analyst, auditor)",
+          "item": [
+            {
+              "name": "Search by user",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/notifications/search?user_id={{employeeId}}",
+                "description": "All notifications of one user.\n\nExpected status: 200. Route developed by Taha Ramadan.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Search by type (Security Alert)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/notifications/search?notification_type=Security%20Alert",
+                "description": "Exact match on type.\n\nExpected status: 200. Route developed by Taha Ramadan.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Search by severity (Critical)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/notifications/search?severity_level=Critical",
+                "description": "Exact match on severity.\n\nExpected status: 200. Route developed by Taha Ramadan.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{auditorToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Search by status (Unread)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/notifications/search?status=Unread",
+                "description": "Everything not read yet.\n\nExpected status: 200. Route developed by Taha Ramadan.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Search combined (user + status)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/notifications/search?user_id={{analystId}}&status=Read",
+                "description": "Filters are combined with AND.\n\nExpected status: 200. Route developed by Taha Ramadan.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Analyst search - only own results",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/notifications/search?status=Unread",
+                "description": "Analysts are limited to their own notifications automatically.\n\nExpected status: 200. Route developed by Taha Ramadan.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{analystToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Search - no results",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/notifications/search?notification_type=Threat%20Alert&severity_level=Low",
+                "description": "Empty list, not an error.\n\nExpected status: 200. Route developed by Taha Ramadan.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Search - invalid status value (400)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 400', () => pm.response.to.have.status(400));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/notifications/search?status=Archived",
+                "description": "Invalid filter values are rejected.\n\nExpected status: 400. Route developed by Taha Ramadan.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Analyst searches another user - UNAUTHORIZED (403)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 403', () => pm.response.to.have.status(403));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/notifications/search?user_id={{employeeId}}",
+                "description": "Analysts cannot search other users' notifications.\n\nExpected status: 403. Route developed by Taha Ramadan.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{analystToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Employee search - UNAUTHORIZED (403)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 403', () => pm.response.to.have.status(403));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/notifications/search?status=Unread",
+                "description": "Employees have no search access.\n\nExpected status: 403. Route developed by Taha Ramadan.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{employeeToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "6. Delete Notification",
+          "description": "DELETE /notifications/{id} (Security Administrator only)",
+          "item": [
+            {
+              "name": "Delete - Analyst UNAUTHORIZED (403)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 403', () => pm.response.to.have.status(403));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": "{{baseUrl}}/notifications/{{notifSystem}}",
+                "description": "Only administrators delete notifications.\n\nExpected status: 403. Route developed by Taha Ramadan.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{analystToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Delete - Admin (success)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": "{{baseUrl}}/notifications/{{notifSystem}}",
+                "description": "Deletes the record.\n\nExpected status: 200. Route developed by Taha Ramadan.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Delete - Already deleted (404)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 404', () => pm.response.to.have.status(404));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": "{{baseUrl}}/notifications/{{notifSystem}}",
+                "description": "The record no longer exists.\n\nExpected status: 404. Route developed by Taha Ramadan.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "variable": [
@@ -1757,6 +3202,22 @@
     {
       "key": "employeeToken",
       "value": ""
+    },
+    {
+      "key": "adminId",
+      "value": "1"
+    },
+    {
+      "key": "analystId",
+      "value": "2"
+    },
+    {
+      "key": "employeeId",
+      "value": "3"
+    },
+    {
+      "key": "auditorId",
+      "value": "4"
     },
     {
       "key": "assetWebServer",
