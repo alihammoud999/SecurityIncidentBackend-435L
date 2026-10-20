@@ -1,0 +1,12 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Each member keeps their own local database (recreate it with seed-db).
+*.db
+
+.idea/
+.vscode/
+.DS_Store

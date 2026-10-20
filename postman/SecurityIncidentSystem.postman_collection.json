@@ -1,0 +1,73 @@
+{
+  "info": {
+    "name": "Security Incident Detection and Response System",
+    "description": "Postman collection for the Sprint I backend. Run 'Login' first: its test script saves the token into the {{token}} collection variable, which every protected request sends as a Bearer token. Add one folder per service.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:5000" },
+    { "key": "token", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "GET",
+        "url": "{{baseUrl}}/",
+        "description": "Confirms the server is running and lists the 9 services."
+      }
+    },
+    {
+      "name": "Service 1 - Users",
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (pm.response.code === 200) {",
+                  "    pm.collectionVariables.set('token', body.data.token);",
+                  "}",
+                  "pm.test('Login succeeded', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"admin\",\n    \"password\": \"Passw0rd!\"\n}"
+            },
+            "url": "{{baseUrl}}/users/login",
+            "description": "Authenticates a user (username or email + password) and returns a JWT. Change the username to admin / analyst / employee / auditor to test each role."
+          }
+        },
+        {
+          "name": "Register User",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"full_name\": \"Jane Doe\",\n    \"username\": \"jdoe\",\n    \"email\": \"jdoe@example.com\",\n    \"password\": \"Str0ng!Pass\",\n    \"department\": \"Finance\",\n    \"role\": \"employee\"\n}"
+            },
+            "url": "{{baseUrl}}/users/register",
+            "description": "Registers a user. Anyone can create an 'employee' account; other roles require an admin token."
+          }
+        }
+      ]
+    }
+  ]
+}
