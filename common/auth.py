@@ -17,6 +17,7 @@ Usage in a route::
         user = current_user()   # {"user_id", "username", "role", ...}
 """
 
+import re
 from datetime import datetime, timedelta, timezone
 from functools import wraps
 
@@ -161,6 +162,25 @@ def require_roles(*roles):
         return wrapped
 
     return decorator
+
+
+def permissions_for_role(role):
+    """List the protected APIs a role may call, e.g. ``"DELETE /assets/{asset_id}"``.
+
+    Built from the roles given to :func:`require_roles` on every route, so it always
+    matches what is enforced. Some routes further limit non-admin roles to their own
+    records (see each route's description). Public APIs (register, login) are not listed.
+
+    :param role: One of :class:`~common.constants.Role`
+    :rtype: list[str]
+    """
+    permissions = []
+    for rule in current_app.url_map.iter_rules():
+        view = current_app.view_functions[rule.endpoint]
+        if role in getattr(view, "allowed_roles", ()):
+            path = re.sub(r"<(?:\w+:)?(\w+)>", r"{\1}", rule.rule)
+            permissions.extend((path, method) for method in rule.methods - {"HEAD", "OPTIONS"})
+    return [f"{method} {path}" for path, method in sorted(permissions)]
 
 
 def ensure_self_or_roles(owner_user_id, *roles):
