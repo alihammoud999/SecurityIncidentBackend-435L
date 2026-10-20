@@ -15,3 +15,7 @@ class LogRepository(Repository):
 
     def update(self, record_id, data):
         raise PermissionError("Audit logs cannot be modified")
+
+    def find_by_user(self, user_id):
+        """Return every log recorded for ``user_id``, oldest first (empty list if none)."""
+        return self.search(exact={"user_id": user_id})
