@@ -95,8 +95,8 @@ def test_suspended_user_cannot_log_in_or_use_token(client, app, login):
 def test_rbac(client, login):
     assert client.get("/users").status_code == 401                                  # no token
     assert client.get("/users", headers={"Authorization": "Bearer junk"}).status_code == 401
-    assert client.delete("/assets/1", headers=login("analyst")).status_code == 403  # wrong role
-    assert client.delete("/assets/1", headers=login("admin")).status_code == 501    # allowed, not built yet
+    assert client.delete("/assets/999", headers=login("analyst")).status_code == 403  # wrong role
+    assert client.delete("/assets/999", headers=login("admin")).status_code == 404    # allowed, no such asset
 
 
 def test_auditor_is_read_only(client, login):
