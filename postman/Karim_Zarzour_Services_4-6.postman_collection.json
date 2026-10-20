@@ -1632,6 +1632,515 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Service 6 - Security Reports",
+      "description": "Run on a freshly reset database, after the 4 Login requests, in order: the report numbers depend on it. Reports collect their data from the other services' APIs with the caller's token.",
+      "item": [
+        {
+          "name": "Generate data and activity",
+          "item": [
+            {
+              "name": "01 Data - add threat: IP Address (High)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "url": "{{baseUrl}}/threats",
+                "description": "Developed by Karim Zarzour. Threat data for the Threat Report (Service 4 API). (token: admin)",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"threat_type\": \"IP Address\",\n    \"threat_value\": \"185.220.101.45\",\n    \"description\": \"Tor exit node used in SSH brute-force attacks\",\n    \"severity_level\": \"High\",\n    \"source\": \"AbuseIPDB\"\n}"
+                }
+              }
+            },
+            {
+              "name": "02 Data - add threat: Domain (Critical)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "url": "{{baseUrl}}/threats",
+                "description": "Developed by Karim Zarzour. Threat data for the Threat Report (Service 4 API). (token: admin)",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"threat_type\": \"Domain\",\n    \"threat_value\": \"malicious-login-portal.com\",\n    \"description\": \"Phishing site imitating the company login page\",\n    \"severity_level\": \"Critical\",\n    \"source\": \"PhishTank\"\n}"
+                }
+              }
+            },
+            {
+              "name": "03 Data - add threat: Domain (High)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "url": "{{baseUrl}}/threats",
+                "description": "Developed by Karim Zarzour. Threat data for the Threat Report (Service 4 API). (token: admin)",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"threat_type\": \"Domain\",\n    \"threat_value\": \"evil-updates.net\",\n    \"description\": \"Fake software update site delivering malware\",\n    \"severity_level\": \"High\",\n    \"source\": \"PhishTank\"\n}"
+                }
+              }
+            },
+            {
+              "name": "04 Data - add threat: File Hash SHA-256 (Critical)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "url": "{{baseUrl}}/threats",
+                "description": "Developed by Karim Zarzour. Threat data for the Threat Report (Service 4 API). (token: admin)",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"threat_type\": \"File Hash\",\n    \"threat_value\": \"275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f\",\n    \"description\": \"SHA-256 of a known malicious file (EICAR test sample)\",\n    \"severity_level\": \"Critical\",\n    \"source\": \"VirusTotal\"\n}"
+                }
+              }
+            },
+            {
+              "name": "05 Data - add threat: File Hash MD5 (Medium)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "url": "{{baseUrl}}/threats",
+                "description": "Developed by Karim Zarzour. Threat data for the Threat Report (Service 4 API). (token: admin)",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"threat_type\": \"File Hash\",\n    \"threat_value\": \"44d88612fea8a8f36de82e1278abb02f\",\n    \"description\": \"MD5 of a known malicious file (EICAR test sample)\",\n    \"severity_level\": \"Medium\",\n    \"source\": \"VirusTotal\"\n}"
+                }
+              }
+            },
+            {
+              "name": "06 Data - add threat: Malware Signature (Medium)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "url": "{{baseUrl}}/threats",
+                "description": "Developed by Karim Zarzour. Threat data for the Threat Report (Service 4 API). (token: admin)",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"threat_type\": \"Malware Signature\",\n    \"threat_value\": \"Trojan.Emotet.Gen\",\n    \"description\": \"Emotet banking trojan loader signature\",\n    \"severity_level\": \"Medium\",\n    \"source\": \"Internal SOC\"\n}"
+                }
+              }
+            },
+            {
+              "name": "07 Data - add threat: Other (Low)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "url": "{{baseUrl}}/threats",
+                "description": "Developed by Karim Zarzour. Threat data for the Threat Report (Service 4 API). (token: admin)",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"threat_type\": \"Other\",\n    \"threat_value\": \"Email subject: Urgent invoice payment required\",\n    \"description\": \"Recurring phishing email subject line\",\n    \"severity_level\": \"Low\",\n    \"source\": \"Internal SOC\"\n}"
+                }
+              }
+            },
+            {
+              "name": "08 Activity - failed login as analyst (generates LOGIN_FAILED)",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"username\": \"analyst\",\n    \"password\": \"WrongPass1!\"\n}"
+                },
+                "url": "{{baseUrl}}/users/login",
+                "description": "Wrong password: 401, recorded automatically as LOGIN_FAILED. Does not change saved tokens."
+              }
+            },
+            {
+              "name": "09 Activity - failed login as employee (generates LOGIN_FAILED)",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"username\": \"employee\",\n    \"password\": \"WrongPass1!\"\n}"
+                },
+                "url": "{{baseUrl}}/users/login",
+                "description": "Wrong password: 401, recorded automatically as LOGIN_FAILED. Does not change saved tokens."
+              }
+            },
+            {
+              "name": "10 Activity - employee tries to read threats (generates PERMISSION_DENIED)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{employeeToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/threats",
+                "description": "Developed by Karim Zarzour. Regular users have no threat access: 403, recorded in the audit logs. (token: employee)"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Generate Threat Report (GET /reports/threats)",
+          "item": [
+            {
+              "name": "11 Generate Threat Report",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/reports/threats",
+                "description": "Developed by Karim Zarzour. Totals, by severity, by type and the 5 most recently added threats, collected from GET /threats. (token: admin)"
+              }
+            },
+            {
+              "name": "12 Generate Threat Report - auditor",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{auditorToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/reports/threats",
+                "description": "Developed by Karim Zarzour. Auditors may generate reports. (token: auditor)"
+              }
+            },
+            {
+              "name": "13 Generate Threat Report - analyst not allowed (403)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{analystToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/reports/threats",
+                "description": "Developed by Karim Zarzour. No report access for analysts. (token: analyst)"
+              }
+            },
+            {
+              "name": "14 Generate Threat Report - employee not allowed (403)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{employeeToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/reports/threats",
+                "description": "Developed by Karim Zarzour. No report access for regular users. (token: employee)"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Generate Activity Report (GET /reports/activity)",
+          "item": [
+            {
+              "name": "15 Generate Activity Report",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{auditorToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/reports/activity",
+                "description": "Developed by Karim Zarzour. Total activities, login attempts, failed logins and most performed actions, collected from GET /logs. (token: auditor)"
+              }
+            },
+            {
+              "name": "16 Generate Activity Report - analyst not allowed (403)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{analystToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/reports/activity",
+                "description": "Developed by Karim Zarzour. No report access for analysts. (token: analyst)"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Summary, Incident, Asset and Vulnerability Reports",
+          "item": [
+            {
+              "name": "17 Generate Security Summary Report",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/reports/summary",
+                "description": "Developed by Karim Zarzour. Collects users, assets, incidents, threats and logs. Until all of them are implemented, returns 503 naming the failing service. (token: admin)"
+              }
+            },
+            {
+              "name": "18 Generate Incident Report",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/reports/incidents",
+                "description": "Developed by Karim Zarzour. Collected from GET /incidents. (token: admin)"
+              }
+            },
+            {
+              "name": "19 Generate Asset Report",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/reports/assets",
+                "description": "Developed by Karim Zarzour. Collected from GET /assets. (token: admin)"
+              }
+            },
+            {
+              "name": "20 Generate Vulnerability Report",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/reports/vulnerabilities",
+                "description": "Developed by Karim Zarzour. Collected from GET /vulnerabilities. (token: admin)"
+              }
+            },
+            {
+              "name": "21 Generate Security Summary Report - analyst not allowed (403)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{analystToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/reports/summary",
+                "description": "Developed by Karim Zarzour. No report access for analysts. (token: analyst)"
+              }
+            },
+            {
+              "name": "22 Generate Security Summary Report - employee not allowed (403)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{employeeToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/reports/summary",
+                "description": "Developed by Karim Zarzour. No report access for regular users. (token: employee)"
+              }
+            },
+            {
+              "name": "23 Generate Security Summary Report - no token (401)",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "url": "{{baseUrl}}/reports/summary",
+                "description": "Developed by Karim Zarzour. No Authorization header. (no token)"
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }
