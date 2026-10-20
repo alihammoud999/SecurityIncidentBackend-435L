@@ -2,66 +2,217 @@
 
 Tracks vulnerabilities on assets through their lifecycle:
 Open -> Under Investigation -> In Progress -> Resolved -> Closed
-(enforce with ``validate_transition(current, new, VulnerabilityStatus.LIFECYCLE)``).
-Use ``validate_cve`` and ``validate_cvss`` for the CVE id and CVSS score.
-TODO (service owner): implement each route and put your full name in @author.
+(enforced with ``validate_transition(current, new, VulnerabilityStatus.LIFECYCLE)``).
+
+The severity level must agree with the CVSS score, using the CVSS v3.1 rating bands:
+0.0-3.9 Low, 4.0-6.9 Medium, 7.0-8.9 High, 9.0-10.0 Critical.
 """
 
-from flask import Blueprint
+from flask import Blueprint, request
 
+from common.audit import log_event
 from common.auth import author, require_roles
-from common.constants import Role
-from common.errors import NotImplementedYet
+from common.constants import LogSeverity, Role, Severity, VulnerabilityStatus
+from common.errors import Conflict, NotFound, ValidationError
+from common.responses import get_json_body, success
+from common.validators import (clean_string, reject_unknown_fields, require_fields, validate_choice,
+                               validate_cve, validate_cvss, validate_date, validate_positive_int,
+                               validate_transition)
+from database import utc_now
+from services.assets.models import AssetRepository
 from services.vulnerabilities.models import VulnerabilityRepository
 
 bp = Blueprint("vulnerabilities", __name__)
 vulnerabilities = VulnerabilityRepository()
+assets = AssetRepository()
+
+#: Statuses in which a vulnerability can have a resolution date.
+RESOLVED_STATUSES = (VulnerabilityStatus.RESOLVED, VulnerabilityStatus.CLOSED)
+SEARCH_FILTERS = ("cve_identifier", "severity_level", "affected_asset_id", "status", "title")
+
+
+def severity_for_cvss(score):
+    """Return the CVSS v3.1 qualitative severity for a score (0.0 is treated as Low)."""
+    if score >= 9.0:
+        return Severity.CRITICAL
+    if score >= 7.0:
+        return Severity.HIGH
+    if score >= 4.0:
+        return Severity.MEDIUM
+    return Severity.LOW
+
+
+def check_severity_matches_cvss(severity, score):
+    """Reject a severity level that contradicts the CVSS score."""
+    expected = severity_for_cvss(score)
+    if severity != expected:
+        raise ValidationError(f"severity_level '{severity}' does not match cvss_score {score} "
+                              f"(a score of {score} is '{expected}')")
+
+
+def find_vulnerability_or_404(vulnerability_id):
+    vulnerability = vulnerabilities.find_by_id(vulnerability_id)
+    if vulnerability is None:
+        raise NotFound(f"Vulnerability with id {vulnerability_id} not found")
+    return vulnerability
 
 
 @bp.route("/vulnerabilities", methods=["POST"])
-@author("TODO - Full Student Name")
+@author("Taha Ramadan")
 @require_roles(Role.ADMIN)
 def add_vulnerability():
-    """Add New Vulnerability (title, description, cve_identifier, cvss_score, severity_level,
-    affected_asset_id, discovery_source)."""
-    raise NotImplementedYet("Add New Vulnerability")
+    """Add New Vulnerability.
+
+    Request body: ``title, description, cve_identifier, cvss_score, severity_level,
+    affected_asset_id, discovery_source``. New vulnerabilities always start as ``Open``.
+    Responses: ``201`` created, ``400`` validation error, ``403`` not admin,
+    ``404`` asset not found, ``409`` CVE already recorded for this asset.
+    """
+    data = get_json_body()
+    fields = ("title", "description", "cve_identifier", "cvss_score", "severity_level",
+              "affected_asset_id", "discovery_source")
+    reject_unknown_fields(data, fields)
+    require_fields(data, fields)
+
+    title = clean_string(data["title"], "title", max_length=200)
+    description = clean_string(data["description"], "description", max_length=2000)
+    cve = validate_cve(data["cve_identifier"])
+    cvss = validate_cvss(data["cvss_score"])
+    severity = validate_choice(data["severity_level"], "severity_level", Severity.ALL)
+    check_severity_matches_cvss(severity, cvss)
+    asset_id = validate_positive_int(data["affected_asset_id"], "affected_asset_id")
+    source = clean_string(data["discovery_source"], "discovery_source", max_length=100)
+
+    if assets.find_by_id(asset_id) is None:
+        raise NotFound(f"Asset with id {asset_id} not found")
+    if vulnerabilities.find_one_where(cve_identifier=cve, affected_asset_id=asset_id):
+        raise Conflict(f"{cve} is already recorded for asset {asset_id}")
+
+    vulnerability = vulnerabilities.insert({
+        "title": title,
+        "description": description,
+        "cve_identifier": cve,
+        "cvss_score": cvss,
+        "severity_level": severity,
+        "affected_asset_id": asset_id,
+        "discovery_source": source,
+        "status": VulnerabilityStatus.OPEN,
+        "creation_date": utc_now(),
+    })
+    log_event("VULNERABILITY_CREATED", f"{cve} ({severity}, CVSS {cvss}) added on asset {asset_id}",
+              severity=LogSeverity.WARNING if severity == Severity.CRITICAL else LogSeverity.INFO)
+    return success(vulnerability, "Vulnerability created successfully", 201)
 
 
 @bp.route("/vulnerabilities", methods=["GET"])
-@author("TODO - Full Student Name")
+@author("Taha Ramadan")
 @require_roles(Role.ADMIN, Role.ANALYST, Role.AUDITOR)
 def get_all_vulnerabilities():
-    """Retrieve All Vulnerabilities."""
-    raise NotImplementedYet("Retrieve All Vulnerabilities")
+    """Retrieve All Vulnerabilities (with severity level, affected asset and current status)."""
+    records = vulnerabilities.find_all()
+    return success(records, f"{len(records)} vulnerability(ies) found")
 
 
 @bp.route("/vulnerabilities/<int:vulnerability_id>", methods=["GET"])
-@author("TODO - Full Student Name")
+@author("Taha Ramadan")
 @require_roles(Role.ADMIN, Role.ANALYST, Role.AUDITOR)
 def get_vulnerability(vulnerability_id):
-    """Retrieve Specific Vulnerability."""
-    raise NotImplementedYet("Retrieve Specific Vulnerability")
+    """Retrieve Specific Vulnerability.
+
+    Responses: ``200`` found, ``404`` not found.
+    """
+    return success(find_vulnerability_or_404(vulnerability_id))
 
 
 @bp.route("/vulnerabilities/<int:vulnerability_id>", methods=["PUT"])
-@author("TODO - Full Student Name")
+@author("Taha Ramadan")
 @require_roles(Role.ADMIN, Role.ANALYST)
 def update_vulnerability(vulnerability_id):
-    """Update Vulnerability Information (description, severity_level, status, cvss_score, resolution_date)."""
-    raise NotImplementedYet("Update Vulnerability Information")
+    """Update Vulnerability Information.
+
+    Request body (any of): ``description, severity_level, status, cvss_score, resolution_date``.
+    ``status`` may only move to the next step of the lifecycle. Moving to ``Resolved``
+    sets ``resolution_date`` to now unless one is given; a resolution date is only
+    accepted for ``Resolved``/``Closed`` vulnerabilities.
+    Responses: ``200`` updated, ``400`` validation error, ``403`` not allowed, ``404`` not found.
+    """
+    vulnerability = find_vulnerability_or_404(vulnerability_id)
+    data = get_json_body()
+    reject_unknown_fields(data, ("description", "severity_level", "status", "cvss_score", "resolution_date"))
+
+    changes = {}
+    if "description" in data:
+        changes["description"] = clean_string(data["description"], "description", max_length=2000)
+    if "severity_level" in data:
+        changes["severity_level"] = validate_choice(data["severity_level"], "severity_level", Severity.ALL)
+    if "cvss_score" in data:
+        changes["cvss_score"] = validate_cvss(data["cvss_score"])
+    if "status" in data:
+        changes["status"] = validate_transition(vulnerability["status"], data["status"],
+                                                VulnerabilityStatus.LIFECYCLE)
+    if "resolution_date" in data:
+        changes["resolution_date"] = validate_date(data["resolution_date"], "resolution_date")
+
+    new_status = changes.get("status", vulnerability["status"])
+    if "resolution_date" in changes and new_status not in RESOLVED_STATUSES:
+        raise ValidationError(f"resolution_date can only be set when the status is "
+                              f"'{VulnerabilityStatus.RESOLVED}' or '{VulnerabilityStatus.CLOSED}'")
+    if new_status == VulnerabilityStatus.RESOLVED and not vulnerability["resolution_date"]:
+        changes.setdefault("resolution_date", utc_now())
+    check_severity_matches_cvss(changes.get("severity_level", vulnerability["severity_level"]),
+                                changes.get("cvss_score", vulnerability["cvss_score"]))
+
+    updated = vulnerabilities.update(vulnerability_id, changes)
+    description = f"Vulnerability {vulnerability_id} updated fields: {', '.join(changes)}"
+    if "status" in changes:
+        description += f" (status '{vulnerability['status']}' -> '{updated['status']}')"
+    log_event("VULNERABILITY_UPDATED", description)
+    return success(updated, "Vulnerability updated successfully")
 
 
 @bp.route("/vulnerabilities/search", methods=["GET"])
-@author("TODO - Full Student Name")
+@author("Taha Ramadan")
 @require_roles(Role.ADMIN, Role.ANALYST, Role.AUDITOR)
 def search_vulnerabilities():
-    """Search Vulnerabilities by cve_identifier, severity_level, affected_asset_id, status."""
-    raise NotImplementedYet("Search Vulnerabilities")
+    """Search Vulnerabilities.
+
+    Query parameters (combine any, all must match): ``cve_identifier`` (partial, e.g. ``CVE-2024``),
+    ``severity_level``, ``affected_asset_id``, ``status``, ``title`` (partial).
+    Example: ``/vulnerabilities/search?severity_level=Critical&status=Open``.
+    Responses: ``200`` with the matching list (may be empty), ``400`` invalid filter.
+    """
+    reject_unknown_fields(request.args, SEARCH_FILTERS)
+    exact, partial = {}, {}
+    if "cve_identifier" in request.args:
+        partial["cve_identifier"] = clean_string(request.args["cve_identifier"], "cve_identifier",
+                                                 max_length=30).upper()
+    if "title" in request.args:
+        partial["title"] = clean_string(request.args["title"], "title", max_length=200)
+    if "severity_level" in request.args:
+        exact["severity_level"] = validate_choice(request.args["severity_level"], "severity_level", Severity.ALL)
+    if "status" in request.args:
+        exact["status"] = validate_choice(request.args["status"], "status", VulnerabilityStatus.LIFECYCLE)
+    if "affected_asset_id" in request.args:
+        asset_id = request.args["affected_asset_id"]
+        if not asset_id.isdigit() or int(asset_id) == 0:
+            raise ValidationError("'affected_asset_id' must be a positive integer")
+        exact["affected_asset_id"] = int(asset_id)
+
+    results = vulnerabilities.search(exact=exact, partial=partial)
+    return success(results, f"{len(results)} vulnerability(ies) found")
 
 
 @bp.route("/vulnerabilities/<int:vulnerability_id>", methods=["DELETE"])
-@author("TODO - Full Student Name")
+@author("Taha Ramadan")
 @require_roles(Role.ADMIN)
 def delete_vulnerability(vulnerability_id):
-    """Delete Vulnerability."""
-    raise NotImplementedYet("Delete Vulnerability")
+    """Delete Vulnerability (Security Administrator only).
+
+    Responses: ``200`` deleted, ``403`` not admin, ``404`` not found.
+    """
+    vulnerability = find_vulnerability_or_404(vulnerability_id)
+    vulnerabilities.delete(vulnerability_id)
+    log_event("VULNERABILITY_DELETED",
+              f"Vulnerability {vulnerability_id} ({vulnerability['cve_identifier']}) deleted",
+              severity=LogSeverity.WARNING)
+    return success(message=f"Vulnerability {vulnerability_id} deleted successfully")
