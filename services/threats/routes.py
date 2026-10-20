@@ -1,68 +1,176 @@
-"""Service 4: Threat Intelligence.
+"""Service 4: Threat Intelligence (developed by Karim Zarzour).
 
 Stores threat indicators (malicious IPs, domains, file hashes, ...).
-Duplicate (threat_type, threat_value) pairs must be rejected (409); the
-database also enforces this with a UNIQUE constraint.
-Validate values with ``validate_threat_value(threat_type, value)``.
-TODO (service owner): implement each route and put your full name in @author.
+Duplicate (threat_type, threat_value) pairs are rejected (409); the database
+also enforces this with a UNIQUE constraint. Values are validated and
+normalized according to their type (IPs in standard form, domains and hashes
+in lower case), so the same indicator written differently is still caught.
 """
 
-from flask import Blueprint
+import sqlite3
 
+from flask import Blueprint, request
+
+from common.audit import log_event
 from common.auth import author, require_roles
-from common.constants import Role
-from common.errors import NotImplementedYet
+from common.constants import LogSeverity, Role, Severity, ThreatType
+from common.errors import Conflict, NotFound, ValidationError
+from common.responses import get_json_body, success
+from common.validators import (clean_string, reject_unknown_fields, require_fields, validate_choice,
+                               validate_threat_value)
+from database import utc_now
 from services.threats.models import ThreatRepository
+from services.threats.signature import DEVELOPER, sign_responses
 
 bp = Blueprint("threats", __name__)
+sign_responses(bp)
 threats = ThreatRepository()
+
+#: Fields that can be changed by Update Threat Information.
+UPDATABLE_FIELDS = ("description", "severity_level", "source")
+#: Query-string parameters accepted by Search Threat Indicators.
+SEARCH_PARAMETERS = ("threat_type", "threat_value", "severity_level", "source")
+
+
+def _clean_updatable_fields(data):
+    """Validate the description / severity_level / source present in ``data``."""
+    cleaned = {}
+    if "description" in data:
+        cleaned["description"] = clean_string(data["description"], "description", max_length=1000)
+    if "severity_level" in data:
+        cleaned["severity_level"] = validate_choice(data["severity_level"], "severity_level", Severity.ALL)
+    if "source" in data:
+        cleaned["source"] = clean_string(data["source"], "source", max_length=100)
+    return cleaned
+
+
+def _find_or_404(threat_id):
+    threat = threats.find_by_id(threat_id)
+    if threat is None:
+        raise NotFound(f"Threat indicator with id {threat_id} not found")
+    return threat
 
 
 @bp.route("/threats", methods=["POST"])
-@author("TODO - Full Student Name")
+@author(DEVELOPER)
 @require_roles(Role.ADMIN)
 def add_threat():
-    """Add Threat Indicator (threat_type, threat_value, description, severity_level, source)."""
-    raise NotImplementedYet("Add Threat Indicator")
+    """Add Threat Indicator.
+
+    Request body: ``threat_type, threat_value, description, severity_level, source``.
+    Responses: ``201`` created, ``400`` validation error, ``401``/``403`` not allowed,
+    ``409`` an indicator with the same type and value already exists.
+    """
+    data = get_json_body()
+    fields = ("threat_type", "threat_value", "description", "severity_level", "source")
+    reject_unknown_fields(data, fields)
+    require_fields(data, fields)
+
+    threat_type = validate_choice(data["threat_type"], "threat_type", ThreatType.ALL)
+    threat_value = validate_threat_value(threat_type, data["threat_value"])
+    record = {"threat_type": threat_type, "threat_value": threat_value, **_clean_updatable_fields(data)}
+
+    existing = threats.find_duplicate(threat_type, threat_value)
+    if existing:
+        raise Conflict(f"Threat indicator '{threat_value}' of type '{threat_type}' already exists "
+                       f"(threat_id {existing['threat_id']})")
+    try:
+        threat = threats.insert({**record, "date_added": utc_now()})
+    except sqlite3.IntegrityError:  # Same indicator inserted concurrently.
+        raise Conflict(f"Threat indicator '{threat_value}' of type '{threat_type}' already exists")
+
+    log_event("THREAT_ADDED", f"Threat #{threat['threat_id']} added: {threat_type} '{threat_value}' "
+                              f"(severity {threat['severity_level']})")
+    return success(threat, "Threat indicator added successfully", 201)
 
 
 @bp.route("/threats", methods=["GET"])
-@author("TODO - Full Student Name")
+@author(DEVELOPER)
 @require_roles(Role.ADMIN, Role.ANALYST, Role.AUDITOR)
 def get_all_threats():
-    """Retrieve All Threat Indicators."""
-    raise NotImplementedYet("Retrieve All Threat Indicators")
+    """Retrieve All Threat Indicators.
+
+    Returns a list of threat records (type, value, description, severity, source, date added).
+    """
+    all_threats = threats.find_all()
+    return success(all_threats, f"{len(all_threats)} threat indicator(s) found")
 
 
 @bp.route("/threats/<int:threat_id>", methods=["GET"])
-@author("TODO - Full Student Name")
+@author(DEVELOPER)
 @require_roles(Role.ADMIN, Role.ANALYST, Role.AUDITOR)
 def get_threat(threat_id):
-    """Retrieve Specific Threat Indicator."""
-    raise NotImplementedYet("Retrieve Specific Threat Indicator")
+    """Retrieve Specific Threat Indicator.
+
+    Responses: ``200`` the threat record, ``404`` no threat with this id.
+    """
+    return success(_find_or_404(threat_id), "Threat indicator found")
 
 
 # The spec's per-endpoint list omits the Auditor here, but the Auditor role
 # description says auditors "can search threat indicators", so it is allowed.
 @bp.route("/threats/search", methods=["GET"])
-@author("TODO - Full Student Name")
+@author(DEVELOPER)
 @require_roles(Role.ADMIN, Role.ANALYST, Role.AUDITOR)
 def search_threats():
-    """Search Threat Indicators by threat_type, threat_value, severity_level, source."""
-    raise NotImplementedYet("Search Threat Indicators")
+    """Search Threat Indicators.
+
+    Query parameters (all optional, combined with AND):
+    ``threat_type`` and ``severity_level`` (exact, validated),
+    ``threat_value`` and ``source`` (case-insensitive partial match).
+    Example: ``/threats/search?threat_type=Domain&severity_level=Critical``.
+    Responses: ``200`` matching records (empty list if none), ``400`` unknown or invalid parameter.
+    """
+    reject_unknown_fields(request.args, SEARCH_PARAMETERS)
+    exact, partial = {}, {}
+    if "threat_type" in request.args:
+        exact["threat_type"] = validate_choice(request.args["threat_type"], "threat_type", ThreatType.ALL)
+    if "severity_level" in request.args:
+        exact["severity_level"] = validate_choice(request.args["severity_level"], "severity_level", Severity.ALL)
+    for field in ("threat_value", "source"):
+        if field in request.args:
+            partial[field] = clean_string(request.args[field], field)
+
+    results = threats.search(exact=exact, partial=partial)
+    message = f"{len(results)} threat indicator(s) matched" if results else "No threat indicators matched the search"
+    return success(results, message)
 
 
 @bp.route("/threats/<int:threat_id>", methods=["PUT"])
-@author("TODO - Full Student Name")
+@author(DEVELOPER)
 @require_roles(Role.ADMIN)
 def update_threat(threat_id):
-    """Update Threat Information (description, severity_level, source)."""
-    raise NotImplementedYet("Update Threat Information")
+    """Update Threat Information.
+
+    Request body (any of): ``description, severity_level, source``.
+    ``threat_type`` and ``threat_value`` identify the indicator and cannot be changed.
+    Responses: ``200`` updated, ``400`` validation error, ``403`` not allowed, ``404`` not found.
+    """
+    data = get_json_body()
+    threat = _find_or_404(threat_id)
+    if "threat_type" in data or "threat_value" in data:
+        raise ValidationError("'threat_type' and 'threat_value' cannot be changed; "
+                              "delete the indicator and add a new one instead")
+    reject_unknown_fields(data, UPDATABLE_FIELDS)
+
+    changes = _clean_updatable_fields(data)
+    updated = threats.update(threat_id, changes)
+    changed = [field for field in changes if changes[field] != threat[field]]
+    log_event("THREAT_UPDATED", f"Threat #{threat_id} ({threat['threat_type']} '{threat['threat_value']}') "
+                                f"updated fields: {', '.join(changed) or 'none'}")
+    return success(updated, "Threat information updated successfully")
 
 
 @bp.route("/threats/<int:threat_id>", methods=["DELETE"])
-@author("TODO - Full Student Name")
+@author(DEVELOPER)
 @require_roles(Role.ADMIN)
 def delete_threat(threat_id):
-    """Delete Threat Indicator."""
-    raise NotImplementedYet("Delete Threat Indicator")
+    """Delete Threat Indicator (Security Administrator only).
+
+    Responses: ``200`` deleted (the deleted record is returned), ``403`` not allowed, ``404`` not found.
+    """
+    threat = _find_or_404(threat_id)
+    threats.delete(threat_id)
+    log_event("THREAT_DELETED", f"Threat #{threat_id} deleted: {threat['threat_type']} '{threat['threat_value']}'",
+              severity=LogSeverity.WARNING)
+    return success(threat, f"Threat indicator {threat_id} deleted successfully")
