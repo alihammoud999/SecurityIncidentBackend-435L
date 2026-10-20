@@ -20,6 +20,9 @@ CVE_PATTERN = re.compile(r"^CVE-\d{4}-\d{4,}$")
 #: Hex lengths of MD5, SHA-1, SHA-256 and SHA-512 hashes.
 HASH_LENGTHS = (32, 40, 64, 128)
 CONTROL_CHARACTERS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+MAX_PASSWORD_LENGTH = 128
+#: Largest integer SQLite can store (ids above it cannot exist).
+MAX_ID = 2 ** 63 - 1
 
 
 def require_fields(data, fields):
@@ -71,6 +74,28 @@ def clean_string(value, field, max_length=255):
     return value
 
 
+def clean_optional_string(value, field, max_length=255):
+    """Like :func:`clean_string`, but ``None`` (field not given) is allowed and returned as ``None``."""
+    return None if value is None else clean_string(value, field, max_length)
+
+
+def reject_unknown_search_params(params, allowed):
+    """Reject query-string parameters a search endpoint does not support, and empty searches.
+
+    :param params: ``request.args.to_dict()``
+    :type params: dict
+    :param allowed: Names of the supported parameters
+    :type allowed: tuple[str]
+    """
+    unknown = sorted(set(params) - set(allowed))
+    if unknown:
+        raise ValidationError(
+            f"Unsupported search parameter(s): {', '.join(unknown)}. Supported: {', '.join(allowed)}"
+        )
+    if not params:
+        raise ValidationError(f"Provide at least one search parameter: {', '.join(allowed)}")
+
+
 def validate_choice(value, field, choices):
     """Check that ``value`` is one of the allowed ``choices`` (e.g. ``Severity.ALL``)."""
     if value not in choices:
@@ -102,6 +127,8 @@ def validate_password(value):
     letter, a digit and a special character."""
     if not isinstance(value, str):
         raise ValidationError("'password' must be a string")
+    if len(value) > MAX_PASSWORD_LENGTH:
+        raise ValidationError(f"Password must be at most {MAX_PASSWORD_LENGTH} characters")
     problems = []
     if len(value) < 8:
         problems.append("at least 8 characters")
@@ -175,6 +202,8 @@ def validate_positive_int(value, field):
     """Validate a positive integer (ids, step numbers, ...)."""
     if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
         raise ValidationError(f"'{field}' must be a positive integer")
+    if value > MAX_ID:
+        raise ValidationError(f"'{field}' is too large")
     return value
 
 

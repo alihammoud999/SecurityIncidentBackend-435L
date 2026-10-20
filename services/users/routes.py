@@ -7,7 +7,7 @@ from flask import Blueprint, request
 
 from common.audit import log_event
 from common.auth import (authenticate, author, create_token, current_user, deny, ensure_self_or_roles,
-                         hash_password, require_roles, verify_password)
+                         hash_password, permissions_for_role, require_roles, verify_password)
 from common.constants import AccountStatus, LogSeverity, Role
 from common.errors import AuthenticationError, Conflict, NotFound, ValidationError
 from common.responses import get_json_body, success
@@ -113,7 +113,8 @@ def update_user(user_id):
 
     Request body (any of): ``full_name, email, department``.
     A Security Administrator can update any user and can also change ``role``
-    (assign / update / remove role) and ``account_status`` (Active / Inactive / Suspended).
+    (assign / update a role; to remove a privileged role, set it back to ``employee``)
+    and ``account_status`` (Active / Inactive / Suspended).
     A regular employee can only update their own ``full_name, email, department``.
     Responses: ``200`` updated, ``400`` validation error, ``403`` not allowed,
     ``404`` user not found, ``409`` email already used.
@@ -202,7 +203,7 @@ def get_all_users():
 @author("Ali Hammoud")
 @require_roles(Role.ADMIN, Role.AUDITOR, Role.EMPLOYEE)
 def get_user_by_username(username):
-    """Retrieve User By Username.
+    """Retrieve User By Username, including the user's role and the APIs that role may call.
 
     Admins and auditors can look up anyone; a regular employee only themselves.
     Responses: ``200`` found, ``403`` someone else's account, ``404`` not found.
@@ -213,4 +214,4 @@ def get_user_by_username(username):
     user = users.find_by_username(username)
     if user is None:
         raise NotFound(f"User '{username}' not found")
-    return success(UserRepository.to_public(user))
+    return success({**UserRepository.to_public(user), "permissions": permissions_for_role(user["role"])})

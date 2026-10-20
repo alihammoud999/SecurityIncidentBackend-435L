@@ -78,3 +78,38 @@ def test_delete_user(client, app, login):
     assert client.delete(f"/users/{employee_id}", headers=admin).status_code == 404
     assert client.get("/users/employee", headers=admin).status_code == 404
     assert "USER_DELETED" in _actions(app)
+
+
+def test_user_details_include_role_permissions(client, login):
+    data = client.get("/users/auditor", headers=login("admin")).get_json()["data"]
+    assert data["role"] == "auditor"
+    assert "GET /users" in data["permissions"] and "GET /logs/{log_id}" in data["permissions"]
+    assert not any(p.startswith(("POST", "PUT", "DELETE")) for p in data["permissions"])  # auditor is read-only
+    employee = client.get("/users/employee", headers=login("employee")).get_json()["data"]["permissions"]
+    assert "POST /incidents" in employee and "DELETE /users/{user_id}" not in employee
+
+
+def test_huge_ids_return_404_not_500(client, login):
+    admin = login("admin")
+    huge = "99999999999999999999"
+    assert client.put(f"/users/{huge}", headers=admin, json={"department": "x"}).status_code == 404
+    assert client.delete(f"/users/{huge}", headers=admin).status_code == 404
+
+
+def test_password_maximum_length(client):
+    response = client.post("/users/register", json={
+        "full_name": "Long Password", "username": "longpw", "email": "longpw@example.com",
+        "password": "Aa1!" * 40, "department": "IT", "role": "employee"})
+    assert response.status_code == 400 and "at most 128" in response.get_json()["message"]
+
+
+def test_database_constraint_violation_returns_409(app):
+    import sqlite3
+
+    @app.route("/raise-integrity-error")
+    def raise_integrity_error():
+        raise sqlite3.IntegrityError("UNIQUE constraint failed: users.username")
+
+    response = app.test_client().get("/raise-integrity-error")
+    assert response.status_code == 409
+    assert response.get_json() == {"status": "error", "message": "The request conflicts with existing data"}

@@ -54,6 +54,19 @@ def row_to_dict(row):
     return dict(row) if row is not None else None
 
 
+#: SQLite integers are 64-bit, so no record can have an id outside this range.
+SQLITE_MAX_INT = 2 ** 63 - 1
+
+
+def is_storable_id(record_id):
+    """Return ``True`` if ``record_id`` could exist in the database.
+
+    Larger numbers (e.g. ``/users/99999999999999999999``) would make SQLite raise
+    an ``OverflowError``; such ids simply do not exist.
+    """
+    return isinstance(record_id, int) and -SQLITE_MAX_INT - 1 <= record_id <= SQLITE_MAX_INT
+
+
 class Repository:
     """Generic data-access object for one table.
 
@@ -84,6 +97,8 @@ class Repository:
 
     def find_by_id(self, record_id):
         """Return one record as a dict, or ``None`` if it does not exist."""
+        if not is_storable_id(record_id):
+            return None
         row = self.db.execute(
             f"SELECT * FROM {self.table} WHERE {self.id_column} = ?", (record_id,)
         ).fetchone()
@@ -160,6 +175,8 @@ class Repository:
         :type data: dict
         :rtype: dict
         """
+        if not is_storable_id(record_id):
+            return None
         if not data:
             return self.find_by_id(record_id)
         self._check_columns(data)
@@ -177,6 +194,8 @@ class Repository:
         :return: ``True`` if a record was deleted, ``False`` if it did not exist
         :rtype: bool
         """
+        if not is_storable_id(record_id):
+            return False
         cursor = self.db.execute(f"DELETE FROM {self.table} WHERE {self.id_column} = ?", (record_id,))
         self.db.commit()
         return cursor.rowcount > 0
