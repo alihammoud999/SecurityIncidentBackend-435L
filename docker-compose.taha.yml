@@ -19,6 +19,9 @@ name: secsys-taha
 
 x-taha-service: &taha-service
   restart: unless-stopped
+  # Flask's server stops cleanly on Ctrl+C (SIGINT); as PID 1 it would ignore the default
+  # SIGTERM and be killed after 10 s (exit 137).
+  stop_signal: SIGINT
   networks: [secnet]
   volumes:
     - secdata:/data
@@ -36,7 +39,7 @@ services:
       dockerfile: services/vulnerabilities/Dockerfile
     image: secsys-core:2.0
     container_name: core
-    command: ["sh", "-c", "flask --app app seed-db && flask --app app run --host 0.0.0.0 --port 5000"]
+    command: ["sh", "-c", "flask --app app seed-db && exec flask --app app run --host 0.0.0.0 --port 5000"]
     ports: ["5000:5000"]
     environment:
       <<: *common-env
