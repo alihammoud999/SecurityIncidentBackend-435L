@@ -7,12 +7,14 @@ import pytest
 
 SERVICE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 #: Files in the service folder that are only for development, never needed at run time.
-DEV_ONLY = {"build.py", "Makefile", "Dockerfile", ".coveragerc"}
+#: Hidden files (.coveragerc, and .coverage written by `make coverage`) are never needed either.
+DEV_ONLY = {"build.py", "Makefile", "Dockerfile"}
 
 
 def runtime_files():
     return sorted(name for name in os.listdir(SERVICE_DIR)
-                  if os.path.isfile(os.path.join(SERVICE_DIR, name)) and name not in DEV_ONLY)
+                  if os.path.isfile(os.path.join(SERVICE_DIR, name))
+                  and name not in DEV_ONLY and not name.startswith("."))
 
 
 def read(name):

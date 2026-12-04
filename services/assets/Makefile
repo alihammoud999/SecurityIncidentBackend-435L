@@ -13,13 +13,15 @@
 #   make docker-run     start the container with Docker Compose (shared network and volume)
 #   make docker-logs    show the container's logs
 #   make docker-stop    stop the container
-#   make clean          delete everything generated (target/, caches, coverage data)
+#   make clean          delete everything generated (target/, .pybuilder/, caches, coverage data)
 #
-# Only `python -m ...`, `pyb` and `docker` commands are used, so this file works the
+# Only `python ...` and `docker` commands are used, so this file works the
 # same from PowerShell, cmd and Git Bash.
 
 PYTHON ?= python
-PYB ?= pyb
+# PyBuilder is started through Python rather than pyb.exe: Windows Smart App Control
+# can block pyb.exe ("An Application Control policy has blocked this file"), while python.exe runs normally.
+PYB ?= $(PYTHON) -c "import sys; from pybuilder.cli import main; sys.exit(main())"
 ROOT = ../..
 SERVICE = assets
 IMAGE = secsys-assets
@@ -71,4 +73,4 @@ docker-stop:
 	$(COMPOSE) stop $(SERVICE)
 
 clean:
-	$(PYTHON) -c "import pathlib, shutil; [shutil.rmtree(p, ignore_errors=True) for p in ['target', *pathlib.Path('.').rglob('__pycache__')]]; pathlib.Path('.coverage').unlink(missing_ok=True)"
+	$(PYTHON) -c "import pathlib, shutil; [shutil.rmtree(p, ignore_errors=True) for p in ['target', '.pybuilder', *pathlib.Path('.').rglob('__pycache__')]]; pathlib.Path('.coverage').unlink(missing_ok=True)"

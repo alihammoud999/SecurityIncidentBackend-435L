@@ -103,7 +103,7 @@ def compile_python_files(project, logger):
             try:
                 compile(source.read(), path, "exec")      # checks the code without writing .pyc files
             except SyntaxError as error:
-                raise BuildFailedException("Syntax error in %s, line %s: %s" % (path, error.lineno, error.msg))
+                raise BuildFailedException("Syntax error in %s, line %s: %s", path, error.lineno, error.msg)
     logger.info("Compiled %d Python files without errors", len(files))
 
 
@@ -119,8 +119,8 @@ def run_pytest_with_coverage(project, logger):
                "--cov-fail-under=%d" % project.get_property("coverage_threshold"),
                "--junitxml=" + os.path.join(reports, "junit.xml")]
     if _run(command, project, logger, report="pytest.txt"):
-        raise BuildFailedException("Tests failed or coverage is under %d%% (see target/reports/pytest.txt)"
-                                   % project.get_property("coverage_threshold"))
+        raise BuildFailedException("Tests failed or coverage is under %d%% (see target/reports/pytest.txt)",
+                                   project.get_property("coverage_threshold"))
 
 
 @after("package")

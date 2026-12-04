@@ -41,4 +41,9 @@ EXPOSE 5001
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
     CMD ["python", "-c", "import os, urllib.request; urllib.request.urlopen('http://127.0.0.1:' + os.environ['PORT'] + '/', timeout=3)"]
 
+# docker stop sends SIGINT (like Ctrl+C), which Python handles at once. The default
+# SIGTERM is ignored by a Python process running as PID 1, so Docker would wait 10 s
+# and then kill it ("Exited (137)").
+STOPSIGNAL SIGINT
+
 CMD ["python", "services/users/run.py"]
