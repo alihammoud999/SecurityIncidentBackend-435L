@@ -81,21 +81,25 @@ services:
   # --- Taha Ramadan ----------------------------------------------------------
   vulnerabilities:
     <<: *service
-    build: {context: ., dockerfile: docker/service.Dockerfile, args: {SERVICE: vulnerabilities, PORT: 5007}}
+    build: {context: ., dockerfile: services/vulnerabilities/Dockerfile}
     image: secsys-vulnerabilities
     container_name: secsys-vulnerabilities
     ports: ["5007:5007"]
 
   notifications:
     <<: *service
-    build: {context: ., dockerfile: docker/service.Dockerfile, args: {SERVICE: notifications, PORT: 5008}}
+    build: {context: ., dockerfile: services/notifications/Dockerfile}
     image: secsys-notifications
     container_name: secsys-notifications
     ports: ["5008:5008"]
+    environment:
+      <<: *service-env
+      # Mock email/SMS provider: ok, down or flaky (set in .env, or in the shell for the demo).
+      MOCK_PROVIDER_MODE: ${MOCK_PROVIDER_MODE:-ok}
 
   playbooks:
     <<: *service
-    build: {context: ., dockerfile: docker/service.Dockerfile, args: {SERVICE: playbooks, PORT: 5009}}
+    build: {context: ., dockerfile: services/playbooks/Dockerfile}
     image: secsys-playbooks
     container_name: secsys-playbooks
     ports: ["5009:5009"]
