@@ -17,7 +17,7 @@ SERVICE  := notifications
 PORT     := 5008
 IMAGE    := secsys-$(SERVICE):2.0
 ROOT     := ../..
-COMPOSE  := docker compose -f $(ROOT)/docker-compose.taha.yml
+COMPOSE  := docker compose -f $(ROOT)/docker-compose.yml
 
 # Use the project's virtual environment when it exists, otherwise the python on PATH.
 # (Quoted absolute paths work in cmd, PowerShell and sh alike.)
