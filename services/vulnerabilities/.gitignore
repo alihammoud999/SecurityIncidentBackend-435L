@@ -3,3 +3,4 @@ outbox/
 *.lprof
 *.prof
 .coverage
+.pybuilder/
