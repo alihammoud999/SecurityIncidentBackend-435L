@@ -13,18 +13,32 @@ Rules:
   action assigns it to the user who starts it; analysts cannot update actions assigned to someone else.
 * Completed actions are locked (their completion date and assignee are kept as history),
   and every change is recorded in the audit logs.
+
+Sprint 2:
+
+* Enhancement "Incomplete Workflow Alerts": ``POST /playbooks/workflow-alerts`` alerts the owners
+  of steps that have stalled, through the Notification service; see ``workflow_alerts.py``.
+* Enhancement "Security Response Recommendation": ``GET /playbooks/recommendations`` and
+  ``GET /playbooks/recommendations/incident/<id>`` rank playbooks for an incident; see
+  ``recommendations.py``.
+* A database that cannot be used returns ``503``; ``GET /playbooks/fault-demo`` returns a safe
+  ``500`` when ``ENABLE_FAULT_DEMO=1`` (status-code demo).
 """
 
-from flask import Blueprint
+import os
+import sqlite3
+
+from flask import Blueprint, current_app, jsonify, request
 
 from common.audit import log_event
 from common.auth import author, current_user, deny, require_roles
 from common.constants import ActionStatus, LogSeverity, Role, Severity
-from common.errors import Conflict, NotFound, ValidationError
+from common.errors import Conflict, NotFound, ServiceUnavailable, ValidationError
 from common.responses import get_json_body, success
 from common.validators import (clean_string, reject_unknown_fields, require_fields, validate_choice, validate_date,
                                validate_positive_int, validate_transition)
 from database import utc_now
+from services.playbooks import recommendations, workflow_alerts
 from services.playbooks.models import PlaybookRepository, ResponseActionRepository
 from services.users.models import UserRepository
 
@@ -36,6 +50,14 @@ users = UserRepository()
 #: Roles that can be assigned response actions.
 RESPONDER_ROLES = (Role.ADMIN, Role.ANALYST)
 MAX_INITIAL_ACTIONS = 50
+
+
+@bp.errorhandler(sqlite3.OperationalError)
+def database_unavailable(error):
+    """The database is locked, read-only or missing: answer 503 without internal details."""
+    current_app.logger.error("Database unavailable: %s", error)
+    return jsonify({"status": "error",
+                    "message": "The playbook database is temporarily unavailable. Try again later"}), 503
 
 
 def find_playbook_or_404(playbook_id):
@@ -112,12 +134,13 @@ def create_playbook():
         "creation_date": utc_now(),
     })
     for step_number, action_description in enumerate(initial_actions, start=1):
-        actions.insert({
+        action = actions.insert({
             "playbook_id": playbook["playbook_id"],
             "action_description": action_description,
             "step_number": step_number,
             "status": ActionStatus.PENDING,
         })
+        workflow_alerts.record_status(action, current_user()["user_id"])
     log_event("PLAYBOOK_CREATED", f"Playbook '{name}' ({category}, {severity}) created with "
                                   f"{len(initial_actions)} action(s)")
     return success(with_actions(playbook), "Playbook created successfully", 201)
@@ -179,6 +202,7 @@ def add_response_action(playbook_id):
         "status": ActionStatus.PENDING,
         "assigned_user_id": assignee,
     })
+    workflow_alerts.record_status(action, current_user()["user_id"])
     log_event("RESPONSE_ACTION_ADDED", f"Step {step_number} added to playbook '{playbook['playbook_name']}'")
     return success(action, f"Step {step_number} added to playbook {playbook_id}", 201)
 
@@ -232,6 +256,8 @@ def update_action_status(action_id):
         changes.setdefault("completion_date", utc_now())
 
     updated = actions.update(action_id, changes)
+    if updated["status"] != action["status"]:
+        workflow_alerts.record_status(updated, user["user_id"])
     description = f"Action {action_id} (step {action['step_number']} of playbook {action['playbook_id']})"
     if "status" in changes:
         description += f" moved from '{action['status']}' to '{updated['status']}'"
@@ -255,3 +281,106 @@ def delete_playbook(playbook_id):
     log_event("PLAYBOOK_DELETED", f"Playbook '{playbook['playbook_name']}' (id {playbook_id}) and its "
                                   f"{action_count} action(s) deleted", severity=LogSeverity.WARNING)
     return success(message=f"Playbook {playbook_id} and its {action_count} action(s) deleted successfully")
+
+
+# --- Enhancement: Incomplete Workflow Alerts ---------------------------------
+
+@bp.route("/playbooks/workflow-alerts", methods=["POST"])
+@author("Taha Ramadan")
+@require_roles(Role.ADMIN)
+def scan_workflow_alerts():
+    """Alert the owners of playbook steps that have stalled.
+
+    Optional request body: ``{"stale_after_minutes": 60}`` (0 to 10080; default 60). A step is
+    stalled when it is not Completed, its playbook has started, and it has kept its status at
+    least that long. Each stalled step is alerted once per status, through ``POST /notifications``
+    on the Notification service.
+    Responses: ``200`` scan result, ``400`` invalid threshold, ``403`` not admin,
+    ``503`` the Notification service could not be reached (failed alerts are retried next scan).
+    """
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        raise ValidationError("Request body must be a JSON object")
+    reject_unknown_fields(data, ("stale_after_minutes",))
+    minutes = data.get("stale_after_minutes", workflow_alerts.DEFAULT_STALE_MINUTES)
+    if isinstance(minutes, bool) or not isinstance(minutes, int) or not 0 <= minutes <= workflow_alerts.MAX_STALE_MINUTES:
+        raise ValidationError(f"'stale_after_minutes' must be an integer between 0 and "
+                              f"{workflow_alerts.MAX_STALE_MINUTES}")
+
+    result = workflow_alerts.scan(minutes)
+    unreachable = [item for item in result["failed"] if item["error_status"] == 503]
+    log_event("WORKFLOW_ALERT_SCAN",
+              f"Stalled steps (>= {minutes} min): {result['checked']}; alerts sent: {len(result['sent'])}, "
+              f"skipped: {len(result['skipped'])}, failed: {len(result['failed'])}",
+              severity=LogSeverity.ERROR if result["failed"] else LogSeverity.INFO)
+    if unreachable and not result["sent"]:
+        raise ServiceUnavailable(f"Notification service unavailable: {len(unreachable)} workflow alert(s) could not "
+                                 "be sent and will be retried on the next scan")
+    return success(result, f"{result['checked']} stalled step(s): {len(result['sent'])} alert(s) sent, "
+                           f"{len(result['skipped'])} skipped, {len(result['failed'])} failed")
+
+
+@bp.route("/playbooks/workflow-alerts", methods=["GET"])
+@author("Taha Ramadan")
+@require_roles(Role.ADMIN, Role.AUDITOR)
+def get_workflow_alerts():
+    """Retrieve the history of incomplete-workflow alerts (newest first)."""
+    history = workflow_alerts.alert_history()
+    return success(history, f"{len(history)} workflow alert(s) found")
+
+
+# --- Enhancement: Security Response Recommendation ---------------------------
+
+def _read_limit():
+    raw = request.args.get("limit", str(recommendations.DEFAULT_LIMIT))
+    if not raw.isdigit() or not 1 <= int(raw) <= recommendations.MAX_LIMIT:
+        raise ValidationError(f"'limit' must be an integer between 1 and {recommendations.MAX_LIMIT}")
+    return int(raw)
+
+
+@bp.route("/playbooks/recommendations", methods=["GET"])
+@author("Taha Ramadan")
+@require_roles(Role.ADMIN, Role.ANALYST)
+def recommend_playbooks():
+    """Recommend playbooks for an incident described by query parameters.
+
+    Query parameters: ``incident_category`` (required), ``severity_level`` (required), ``limit`` (1-10).
+    Example: ``/playbooks/recommendations?incident_category=Phishing Attack&severity_level=High``.
+    Responses: ``200`` ranked playbooks with reasons (or a baseline plan), ``400`` invalid input,
+    ``403`` not admin/analyst.
+    """
+    reject_unknown_fields(request.args, ("incident_category", "severity_level", "limit"))
+    require_fields(request.args, ("incident_category", "severity_level"))
+    category = clean_string(request.args["incident_category"], "incident_category", max_length=100)
+    severity = validate_choice(request.args["severity_level"], "severity_level", Severity.ALL)
+    result = recommendations.recommend(category, severity, _read_limit())
+    found = len(result["recommendations"])
+    return success(result, f"{found} playbook(s) recommended" if found
+                   else "No matching playbook: baseline response plan returned")
+
+
+@bp.route("/playbooks/recommendations/incident/<int:incident_id>", methods=["GET"])
+@author("Taha Ramadan")
+@require_roles(Role.ADMIN, Role.ANALYST)
+def recommend_playbooks_for_incident(incident_id):
+    """Recommend playbooks for a stored incident, read from the Incident service API.
+
+    Responses: ``200`` ranked playbooks, ``403`` incident not visible to the user, ``404`` incident
+    not found, ``503`` Incident service unavailable.
+    """
+    incident = recommendations.fetch_incident(incident_id)
+    result = recommendations.recommend(incident["category"], incident["severity"], _read_limit())
+    result = {"incident_id": incident_id, "incident_title": incident.get("title"), **result}
+    found = len(result["recommendations"])
+    return success(result, f"{found} playbook(s) recommended for incident {incident_id}" if found
+                   else f"No matching playbook for incident {incident_id}: baseline response plan returned")
+
+
+@bp.route("/playbooks/fault-demo", methods=["GET"])
+@author("Taha Ramadan")
+@require_roles(Role.ADMIN)
+def playbook_fault_demo():
+    """Simulate an unexpected server error (only when ``ENABLE_FAULT_DEMO=1``, otherwise ``404``)."""
+    if os.environ.get("ENABLE_FAULT_DEMO") != "1":
+        raise NotFound("Fault demo is disabled")
+    raise RuntimeError("Simulated failure inside the Playbook service (fault demo)")
