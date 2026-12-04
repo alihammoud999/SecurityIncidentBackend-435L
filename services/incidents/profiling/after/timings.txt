@@ -1,10 +1,10 @@
 Incidents workload (after), best of 3 runs
 Linux 6.18.58.1-microsoft-standard-WSL2, Python 3.12.16
 ------------------------------------------
-list_incidents    10 calls      485.8 ms total    48.581 ms per call
-get_incident     300 calls      391.3 ms total     1.304 ms per call
-create            50 calls     1403.4 ms total    28.067 ms per call
-assign            50 calls     1561.3 ms total    31.225 ms per call
-update_status    100 calls     2856.9 ms total    28.569 ms per call
-add_note         100 calls     2695.7 ms total    26.957 ms per call
-TOTAL            610 calls     9394.3 ms total
+list_incidents    10 calls      511.8 ms total    51.176 ms per call
+get_incident     300 calls      386.3 ms total     1.288 ms per call
+create            50 calls     1465.8 ms total    29.316 ms per call
+assign            50 calls     1439.1 ms total    28.782 ms per call
+update_status    100 calls     2854.2 ms total    28.542 ms per call
+add_note         100 calls     2787.7 ms total    27.877 ms per call
+TOTAL            610 calls     9444.9 ms total

@@ -2,7 +2,7 @@ line_profiler on the Incidents workload (after); times in milliseconds
 
 Timer unit: 0.001 s
 
-Total time: 0.47707 s
+Total time: 0.497681 s
 File: /app/services/incidents/routes.py
 Function: get_all_incidents at line 129
 
@@ -13,10 +13,10 @@ Line #      Hits         Time  Per Hit   % Time  Line Contents
    131                                           @require_roles(Role.ADMIN, Role.AUDITOR)
    132                                           def get_all_incidents():
    133                                               """Retrieve All Incidents, with status, reporter, assigned analyst and affected asset."""
-   134        10        314.6     31.5     66.0      all_incidents = incidents.find_all_with_names()
-   135        10        162.4     16.2     34.0      return success(all_incidents, f"{len(all_incidents)} incident(s) found")
+   134        10        326.6     32.7     65.6      all_incidents = incidents.find_all_with_names()
+   135        10        171.1     17.1     34.4      return success(all_incidents, f"{len(all_incidents)} incident(s) found")
 
-Total time: 0.110505 s
+Total time: 0.129197 s
 File: /app/services/incidents/routes.py
 Function: get_incident at line 138
 
@@ -31,13 +31,13 @@ Line #      Hits         Time  Per Hit   % Time  Line Contents
    144                                               Analysts: only incidents assigned to them. Employees: only incidents they reported.
    145                                               Responses: ``200`` found, ``403`` not their incident, ``404`` not found.
    146                                               """
-   147       300         65.8      0.2     59.6      incident = incidents.find_with_notes(incident_id)          # one lookup, with the names and notes
+   147       300         74.0      0.2     57.3      incident = incidents.find_with_notes(incident_id)          # one lookup, with the names and notes
    148       300          0.1      0.0      0.1      if incident is None:
    149                                                   raise NotFound(f"Incident with id {incident_id} not found")
-   150       300          4.7      0.0      4.3      _ensure_incident_access(incident)
-   151       300         39.8      0.1     36.0      return success(incident)
+   150       300          5.5      0.0      4.3      _ensure_incident_access(incident)
+   151       300         49.5      0.2     38.3      return success(incident)
 
-Total time: 1.0005 s
+Total time: 0.937756 s
 File: /app/services/incidents/routes.py
 Function: create_incident at line 94
 
@@ -53,31 +53,31 @@ Line #      Hits         Time  Per Hit   % Time  Line Contents
    101                                               The reporter is the logged-in user; the incident starts with status ``Open``.
    102                                               Responses: ``201`` created, ``400`` validation error, ``403`` role not allowed.
    103                                               """
-   104        50         17.6      0.4      1.8      data = get_json_body()
+   104        50         16.8      0.3      1.8      data = get_json_body()
    105        50          0.1      0.0      0.0      fields = ("title", "description", "category", "severity", "asset_id")
-   106        50          0.9      0.0      0.1      reject_unknown_fields(data, fields)
+   106        50          0.8      0.0      0.1      reject_unknown_fields(data, fields)
    107        50          0.9      0.0      0.1      require_fields(data, fields)
    108                                           
-   109        50          0.4      0.0      0.0      asset_id = validate_positive_int(data["asset_id"], "asset_id")
-   110        50          9.5      0.2      0.9      if assets.find_by_id(asset_id) is None:
+   109        50          0.5      0.0      0.1      asset_id = validate_positive_int(data["asset_id"], "asset_id")
+   110        50          8.7      0.2      0.9      if assets.find_by_id(asset_id) is None:
    111                                                   raise ValidationError(f"asset_id {asset_id} does not match any asset")
    112                                           
-   113       150         23.9      0.2      2.4      incident = incidents.insert({
-   114        50          0.7      0.0      0.1          "title": clean_string(data["title"], "title", max_length=200),
-   115        50          0.4      0.0      0.0          "description": clean_string(data["description"], "description", max_length=5000),
+   113       150         21.1      0.1      2.2      incident = incidents.insert({
+   114        50          0.6      0.0      0.1          "title": clean_string(data["title"], "title", max_length=200),
+   115        50          0.5      0.0      0.0          "description": clean_string(data["description"], "description", max_length=5000),
    116        50          0.3      0.0      0.0          "category": validate_choice(data["category"], "category", IncidentCategory.ALL),
    117        50          0.2      0.0      0.0          "severity": validate_choice(data["severity"], "severity", Severity.ALL),
-   118        50          1.6      0.0      0.2          "reporter_id": current_user()["user_id"],
-   119        50          0.0      0.0      0.0          "asset_id": asset_id,
+   118        50          1.3      0.0      0.1          "reporter_id": current_user()["user_id"],
+   119        50          0.1      0.0      0.0          "asset_id": asset_id,
    120        50          0.1      0.0      0.0          "status": IncidentStatus.OPEN,
-   121        50          2.1      0.0      0.2          "creation_date": utc_now(),
+   121        50          2.0      0.0      0.2          "creation_date": utc_now(),
    122        50          0.0      0.0      0.0      }, commit=False)
-   123       150         14.6      0.1      1.5      log_event("INCIDENT_CREATED", f"Incident #{incident['incident_id']} '{incident['title']}' reported "
+   123       150         12.6      0.1      1.3      log_event("INCIDENT_CREATED", f"Incident #{incident['incident_id']} '{incident['title']}' reported "
    124       100          0.1      0.0      0.0                                    f"(severity {incident['severity']}, asset #{asset_id})", commit=False)
-   125        50        873.6     17.5     87.3      get_db().commit()                     # the incident and its audit record are saved together
-   126        50         53.7      1.1      5.4      return success(incidents.find_with_notes(incident["incident_id"]), "Incident created successfully", 201)
+   125        50        821.9     16.4     87.6      get_db().commit()                     # the incident and its audit record are saved together
+   126        50         49.4      1.0      5.3      return success(incidents.find_with_notes(incident["incident_id"]), "Incident created successfully", 201)
 
-Total time: 1.63497 s
+Total time: 1.30206 s
 File: /app/services/incidents/routes.py
 Function: assign_incident at line 154
 
@@ -95,33 +95,33 @@ Line #      Hits         Time  Per Hit   % Time  Line Contents
    163                                               Notification service.
    164                                               Responses: ``200`` assigned, ``400`` validation error, ``403`` not admin, ``404`` incident/user not found.
    165                                               """
-   166        50         15.3      0.3      0.9      data = get_json_body()
-   167        50          0.6      0.0      0.0      reject_unknown_fields(data, ("analyst_id",))
+   166        50         12.9      0.3      1.0      data = get_json_body()
+   167        50          0.5      0.0      0.0      reject_unknown_fields(data, ("analyst_id",))
    168        50          0.4      0.0      0.0      require_fields(data, ("analyst_id",))
    169        50          0.3      0.0      0.0      analyst_id = validate_positive_int(data["analyst_id"], "analyst_id")
    170                                           
-   171        50          8.2      0.2      0.5      incident = _get_incident_or_404(incident_id)
+   171        50          6.7      0.1      0.5      incident = _get_incident_or_404(incident_id)
    172        50          0.1      0.0      0.0      if incident["status"] == IncidentStatus.CLOSED:
    173                                                   raise ValidationError("A closed incident cannot be assigned")
-   174        50          6.4      0.1      0.4      analyst = users.find_by_id(analyst_id)
+   174        50          5.2      0.1      0.4      analyst = users.find_by_id(analyst_id)
    175        50          0.0      0.0      0.0      if analyst is None:
    176                                                   raise NotFound(f"User with id {analyst_id} not found")
    177        50          0.1      0.0      0.0      if analyst["role"] != Role.ANALYST:
    178                                                   raise ValidationError(f"User '{analyst['username']}' is not a Security Analyst")
-   179        50          0.1      0.0      0.0      if analyst["account_status"] != AccountStatus.ACTIVE:
+   179        50          0.0      0.0      0.0      if analyst["account_status"] != AccountStatus.ACTIVE:
    180                                                   raise ValidationError(f"Analyst '{analyst['username']}' account is {analyst['account_status'].lower()}")
    181                                           
-   182        50         13.0      0.3      0.8      incidents.update(incident_id, {"assigned_analyst_id": analyst_id}, commit=False)
-   183       150         13.1      0.1      0.8      log_event("INCIDENT_ASSIGNED", f"Incident #{incident_id} assigned to analyst '{analyst['username']}' "
+   182        50          9.8      0.2      0.8      incidents.update(incident_id, {"assigned_analyst_id": analyst_id}, commit=False)
+   183       150         10.0      0.1      0.8      log_event("INCIDENT_ASSIGNED", f"Incident #{incident_id} assigned to analyst '{analyst['username']}' "
    184       100          0.1      0.0      0.0                                     f"(id {analyst_id})", commit=False)
-   185        50        853.7     17.1     52.2      get_db().commit()
+   185        50        723.7     14.5     55.6      get_db().commit()
    186                                               # Only after the commit: the network call never holds the database lock, and nobody is
    187                                               # notified about an assignment that was not saved.
-   188        50        667.0     13.3     40.8      notification = _notify_assigned_analyst(incident, analyst)
-   189       100         56.4      0.6      3.4      return success({"incident": incidents.find_with_notes(incident_id), "notification": notification},
+   188        50        489.2      9.8     37.6      notification = _notify_assigned_analyst(incident, analyst)
+   189       100         43.1      0.4      3.3      return success({"incident": incidents.find_with_notes(incident_id), "notification": notification},
    190        50          0.1      0.0      0.0                     f"Incident assigned to '{analyst['username']}'")
 
-Total time: 1.56852 s
+Total time: 1.38559 s
 File: /app/services/incidents/routes.py
 Function: update_incident_status at line 205
 
@@ -139,25 +139,25 @@ Line #      Hits         Time  Per Hit   % Time  Line Contents
    214                                               incidents assigned to them.
    215                                               Responses: ``200`` updated, ``400`` invalid transition, ``403`` not allowed, ``404`` not found.
    216                                               """
-   217       100         28.8      0.3      1.8      data = get_json_body()
-   218       100          1.3      0.0      0.1      reject_unknown_fields(data, ("status",))
-   219       100          0.8      0.0      0.1      require_fields(data, ("status",))
+   217       100         20.9      0.2      1.5      data = get_json_body()
+   218       100          0.9      0.0      0.1      reject_unknown_fields(data, ("status",))
+   219       100          0.6      0.0      0.0      require_fields(data, ("status",))
    220                                           
-   221       100         15.7      0.2      1.0      incident = _get_incident_or_404(incident_id)
-   222       100          2.7      0.0      0.2      _ensure_incident_access(incident)
-   223       100          1.2      0.0      0.1      new_status = validate_transition(incident["status"], data["status"], IncidentStatus.LIFECYCLE)
+   221       100         11.1      0.1      0.8      incident = _get_incident_or_404(incident_id)
+   222       100          2.0      0.0      0.1      _ensure_incident_access(incident)
+   223       100          1.0      0.0      0.1      new_status = validate_transition(incident["status"], data["status"], IncidentStatus.LIFECYCLE)
    224                                           
    225       100          0.1      0.0      0.0      changes = {"status": new_status}
    226       100          0.1      0.0      0.0      if new_status == IncidentStatus.RESOLVED:
    227                                                   changes["resolution_date"] = utc_now()
-   228       100         23.9      0.2      1.5      incidents.update(incident_id, changes, commit=False)
-   229       200         23.7      0.1      1.5      log_event("INCIDENT_STATUS_CHANGED",
-   230       100          0.4      0.0      0.0                f"Incident #{incident_id} status changed from '{incident['status']}' to '{new_status}'",
-   231       100          0.1      0.0      0.0                commit=False)
-   232       100       1375.3     13.8     87.7      get_db().commit()
-   233       100         94.4      0.9      6.0      return success(incidents.find_with_notes(incident_id), f"Incident status updated to '{new_status}'")
+   228       100         17.0      0.2      1.2      incidents.update(incident_id, changes, commit=False)
+   229       200         17.0      0.1      1.2      log_event("INCIDENT_STATUS_CHANGED",
+   230       100          0.2      0.0      0.0                f"Incident #{incident_id} status changed from '{incident['status']}' to '{new_status}'",
+   231       100          0.0      0.0      0.0                commit=False)
+   232       100       1250.3     12.5     90.2      get_db().commit()
+   233       100         64.5      0.6      4.7      return success(incidents.find_with_notes(incident_id), f"Incident status updated to '{new_status}'")
 
-Total time: 1.63959 s
+Total time: 1.55181 s
 File: /app/services/incidents/routes.py
 Function: add_investigation_note at line 236
 
@@ -174,39 +174,39 @@ Line #      Hits         Time  Per Hit   % Time  Line Contents
    244                                               closed incidents cannot receive notes.
    245                                               Responses: ``201`` added, ``400`` validation error, ``403`` not allowed, ``404`` not found.
    246                                               """
-   247       100         32.0      0.3      1.9      data = get_json_body()
-   248       100          1.3      0.0      0.1      reject_unknown_fields(data, ("note_content",))
-   249       100          1.0      0.0      0.1      require_fields(data, ("note_content",))
-   250       100          1.1      0.0      0.1      content = clean_string(data["note_content"], "note_content", max_length=5000)
+   247       100         26.9      0.3      1.7      data = get_json_body()
+   248       100          1.1      0.0      0.1      reject_unknown_fields(data, ("note_content",))
+   249       100          0.8      0.0      0.0      require_fields(data, ("note_content",))
+   250       100          0.9      0.0      0.1      content = clean_string(data["note_content"], "note_content", max_length=5000)
    251                                           
-   252       100         18.1      0.2      1.1      incident = _get_incident_or_404(incident_id)
-   253       100          3.4      0.0      0.2      _ensure_incident_access(incident)
-   254       100          0.2      0.0      0.0      if incident["status"] == IncidentStatus.CLOSED:
+   252       100         14.7      0.1      0.9      incident = _get_incident_or_404(incident_id)
+   253       100          2.6      0.0      0.2      _ensure_incident_access(incident)
+   254       100          0.1      0.0      0.0      if incident["status"] == IncidentStatus.CLOSED:
    255                                                   raise ValidationError("Notes cannot be added to a closed incident")
    256                                           
-   257       300         30.2      0.1      1.8      note = notes.insert({
+   257       300         33.1      0.1      2.1      note = notes.insert({
    258       100          0.1      0.0      0.0          "incident_id": incident_id,
-   259       100          1.7      0.0      0.1          "analyst_id": current_user()["user_id"],
+   259       100          1.2      0.0      0.1          "analyst_id": current_user()["user_id"],
    260       100          0.1      0.0      0.0          "note_content": content,
-   261       100          3.8      0.0      0.2          "creation_timestamp": utc_now(),
+   261       100          3.6      0.0      0.2          "creation_timestamp": utc_now(),
    262       100          0.1      0.0      0.0      }, commit=False)
-   263       100         26.7      0.3      1.6      log_event("INVESTIGATION_NOTE_ADDED", f"Note #{note['note_id']} added to incident #{incident_id}", commit=False)
-   264       100       1481.6     14.8     90.4      get_db().commit()
-   265       100         38.5      0.4      2.3      return success(note, "Investigation note added successfully", 201)
+   263       100         20.6      0.2      1.3      log_event("INVESTIGATION_NOTE_ADDED", f"Note #{note['note_id']} added to incident #{incident_id}", commit=False)
+   264       100       1415.1     14.2     91.2      get_db().commit()
+   265       100         31.0      0.3      2.0      return success(note, "Investigation note added successfully", 201)
 
-Total time: 0.040739 s
+Total time: 0.0312786 s
 File: /app/services/incidents/routes.py
 Function: _get_incident_or_404 at line 33
 
 Line #      Hits         Time  Per Hit   % Time  Line Contents
 ==============================================================
     33                                           def _get_incident_or_404(incident_id):
-    34       250         40.1      0.2     98.4      incident = incidents.find_by_id(incident_id)
-    35       250          0.3      0.0      0.6      if incident is None:
+    34       250         30.9      0.1     98.7      incident = incidents.find_by_id(incident_id)
+    35       250          0.2      0.0      0.5      if incident is None:
     36                                                   raise NotFound(f"Incident with id {incident_id} not found")
-    37       250          0.4      0.0      1.0      return incident
+    37       250          0.2      0.0      0.8      return incident
 
-Total time: 0.0092889 s
+Total time: 0.0085898 s
 File: /app/services/incidents/routes.py
 Function: _ensure_incident_access at line 40
 
@@ -215,13 +215,13 @@ Line #      Hits         Time  Per Hit   % Time  Line Contents
     40                                           def _ensure_incident_access(incident):
     41                                               """Analysts may only work on incidents assigned to them; employees may only
     42                                               see incidents they reported. Admins and auditors are not restricted here."""
-    43       500          7.9      0.0     84.7      user = current_user()
-    44       500          0.7      0.0      7.0      if user["role"] == Role.ANALYST and incident["assigned_analyst_id"] != user["user_id"]:
+    43       500          7.2      0.0     83.5      user = current_user()
+    44       500          0.7      0.0      7.9      if user["role"] == Role.ANALYST and incident["assigned_analyst_id"] != user["user_id"]:
     45                                                   deny("Analysts can only access incidents assigned to them")
-    46       500          0.8      0.0      8.3      if user["role"] == Role.EMPLOYEE and incident["reporter_id"] != user["user_id"]:
+    46       500          0.7      0.0      8.5      if user["role"] == Role.EMPLOYEE and incident["reporter_id"] != user["user_id"]:
     47                                                   deny("You can only view incidents you reported")
 
-Total time: 0.665855 s
+Total time: 0.488208 s
 File: /app/services/incidents/routes.py
 Function: _notify_assigned_analyst at line 66
 
@@ -238,23 +238,23 @@ Line #      Hits         Time  Per Hit   % Time  Line Contents
     74                                               :return: ``"sent"`` or the reason it was not sent
     75                                               :rtype: str
     76                                               """
-    77        50          1.0      0.0      0.2      client = ServiceClient()
-    78        50          5.8      0.1      0.9      client.timeout = setting("NOTIFICATION_TIMEOUT_SECONDS")
+    77        50          0.8      0.0      0.2      client = ServiceClient()
+    78        50          4.9      0.1      1.0      client.timeout = setting("NOTIFICATION_TIMEOUT_SECONDS")
     79        50          0.1      0.0      0.0      try:
-    80       100        657.8      6.6     98.8          notification_breaker().call(client.post, "/notifications", json={
+    80       100        481.5      4.8     98.6          notification_breaker().call(client.post, "/notifications", json={
     81        50          0.1      0.0      0.0              "user_id": analyst["user_id"],
     82        50          0.2      0.0      0.0              "title": f"Incident #{incident['incident_id']} assigned to you",
     83       100          0.2      0.0      0.0              "message": f"You have been assigned incident #{incident['incident_id']} "
     84        50          0.1      0.0      0.0                         f"'{incident['title']}' (severity: {incident['severity']}).",
-    85        50          0.3      0.0      0.0              "notification_type": NotificationType.INCIDENT_ASSIGNMENT,
-    86        50          0.1      0.0      0.0              "severity_level": incident["severity"],
+    85        50          0.1      0.0      0.0              "notification_type": NotificationType.INCIDENT_ASSIGNMENT,
+    86        50          0.0      0.0      0.0              "severity_level": incident["severity"],
     87                                                   })
     88        50          0.1      0.0      0.0          return "sent"
     89                                               except APIError as error:
     90                                                   current_app.logger.warning("Assignment notification not sent: %s", error.message)
     91                                                   return f"not sent: {error.message}"
 
-Total time: 0.655898 s
+Total time: 0.479792 s
 File: /app/services/incidents/circuit_breaker.py
 Function: CircuitBreaker.call at line 115
 
@@ -265,19 +265,19 @@ Line #      Hits         Time  Per Hit   % Time  Line Contents
    117                                           
    118                                                   :raises CircuitOpenError: If the circuit is open (``function`` is not called)
    119                                                   """
-   120        50          1.2      0.0      0.2          self._before_call()
-   121        50          0.0      0.0      0.0          try:
-   122        50        653.8     13.1     99.7              result = function(*args, **kwargs)
+   120        50          1.0      0.0      0.2          self._before_call()
+   121        50          0.1      0.0      0.0          try:
+   122        50        477.9      9.6     99.6              result = function(*args, **kwargs)
    123                                                   except Exception as error:
    124                                                       if counts_as_failure(error):
    125                                                           self._after_failure()
    126                                                       else:
    127                                                           self._after_success()        # the service answered: it is working
    128                                                       raise
-   129        50          0.8      0.0      0.1          self._after_success()
+   129        50          0.8      0.0      0.2          self._after_success()
    130        50          0.1      0.0      0.0          return result
 
-Total time: 0.635066 s
+Total time: 0.464403 s
 File: /app/common/service_client.py
 Function: ServiceClient.call at line 62
 
@@ -295,22 +295,22 @@ Line #      Hits         Time  Per Hit   % Time  Line Contents
     71                                                   :raises APIError: With the other service's status/message if it returned an error
     72                                                   """
     73        50          0.1      0.0      0.0          try:
-    74       100        625.9      6.3     98.6              response = requests.request(
-    75        50          2.3      0.0      0.4                  method, self.url_for(path), json=json, params=params,
-    76        50          3.2      0.1      0.5                  headers=self._headers(), timeout=self.timeout,
+    74       100        457.1      4.6     98.4              response = requests.request(
+    75        50          2.0      0.0      0.4                  method, self.url_for(path), json=json, params=params,
+    76        50          2.6      0.1      0.6                  headers=self._headers(), timeout=self.timeout,
     77                                                       )
     78                                                   except requests.RequestException:
     79                                                       raise ServiceUnavailable(f"Could not reach the service at {path}")
     80                                           
     81        50          0.0      0.0      0.0          try:
-    82        50          3.3      0.1      0.5              body = response.json()
+    82        50          2.5      0.0      0.5              body = response.json()
     83                                                   except ValueError:
     84                                                       body = {}
-    85        50          0.1      0.0      0.0          if response.status_code >= 400:
+    85        50          0.0      0.0      0.0          if response.status_code >= 400:
     86                                                       raise APIError(body.get("message", f"Call to {path} failed"), response.status_code)
     87        50          0.1      0.0      0.0          return body.get("data", body)
 
-Total time: 0.309707 s
+Total time: 0.32078 s
 File: /app/services/incidents/models.py
 Function: IncidentRepository.find_all_with_names at line 29
 
@@ -318,10 +318,10 @@ Line #      Hits         Time  Per Hit   % Time  Line Contents
 ==============================================================
     29                                               def find_all_with_names(self):
     30                                                   """Return every incident with reporter, analyst and asset names."""
-    31        10        180.9     18.1     58.4          rows = self.db.execute(INCIDENTS_WITH_NAMES + " ORDER BY i.incident_id").fetchall()
-    32        10        128.8     12.9     41.6          return [dict(row) for row in rows]
+    31        10        185.7     18.6     57.9          rows = self.db.execute(INCIDENTS_WITH_NAMES + " ORDER BY i.incident_id").fetchall()
+    32        10        135.1     13.5     42.1          return [dict(row) for row in rows]
 
-Total time: 0.199874 s
+Total time: 0.176417 s
 File: /app/services/incidents/models.py
 Function: IncidentRepository.find_with_notes at line 34
 
@@ -333,16 +333,16 @@ Line #      Hits         Time  Per Hit   % Time  Line Contents
     37                                                   :return: The incident, or ``None`` if it does not exist
     38                                                   :rtype: dict
     39                                                   """
-    40       500          4.0      0.0      2.0          if not is_storable_id(incident_id):        # e.g. /incidents/99999999999999999999
+    40       500          3.9      0.0      2.2          if not is_storable_id(incident_id):        # e.g. /incidents/99999999999999999999
     41                                                       return None
-    42      1500        105.1      0.1     52.6          incident = row_to_dict(self.db.execute(
-    43       500          0.8      0.0      0.4              INCIDENTS_WITH_NAMES + " WHERE i.incident_id = ?", (incident_id,)
-    44       500          7.7      0.0      3.8          ).fetchone())
-    45       500          0.3      0.0      0.1          if incident is not None:
-    46       500         81.2      0.2     40.6              incident["investigation_notes"] = InvestigationNoteRepository().find_by_incident(incident_id)
-    47       500          0.7      0.0      0.4          return incident
+    42      1500         93.4      0.1     52.9          incident = row_to_dict(self.db.execute(
+    43       500          0.7      0.0      0.4              INCIDENTS_WITH_NAMES + " WHERE i.incident_id = ?", (incident_id,)
+    44       500          6.6      0.0      3.7          ).fetchone())
+    45       500          0.3      0.0      0.2          if incident is not None:
+    46       500         70.9      0.1     40.2              incident["investigation_notes"] = InvestigationNoteRepository().find_by_incident(incident_id)
+    47       500          0.6      0.0      0.4          return incident
 
-Total time: 0.0770725 s
+Total time: 0.0668581 s
 File: /app/services/incidents/models.py
 Function: InvestigationNoteRepository.find_by_incident at line 55
 
@@ -350,15 +350,15 @@ Line #      Hits         Time  Per Hit   % Time  Line Contents
 ==============================================================
     55                                               def find_by_incident(self, incident_id):
     56                                                   """Return an incident's notes, oldest first, with the author's username."""
-    57      1500         57.4      0.0     74.5          rows = self.db.execute(
-    58       500          0.4      0.0      0.5              "SELECT n.*, u.username AS analyst_username FROM investigation_notes n"
+    57      1500         49.8      0.0     74.4          rows = self.db.execute(
+    58       500          0.4      0.0      0.6              "SELECT n.*, u.username AS analyst_username FROM investigation_notes n"
     59                                                       " LEFT JOIN users u ON u.user_id = n.analyst_id"
     60                                                       " WHERE n.incident_id = ? ORDER BY n.note_id",
-    61       500          0.3      0.0      0.4              (incident_id,),
-    62       500         13.3      0.0     17.2          ).fetchall()
-    63       500          5.7      0.0      7.4          return [dict(row) for row in rows]
+    61       500          0.2      0.0      0.3              (incident_id,),
+    62       500         11.8      0.0     17.6          ).fetchall()
+    63       500          4.7      0.0      7.0          return [dict(row) for row in rows]
 
-Total time: 0.0521002 s
+Total time: 0.0524598 s
 File: /app/database.py
 Function: Repository.insert at line 163
 
@@ -373,17 +373,17 @@ Line #      Hits         Time  Per Hit   % Time  Line Contents
    169                                                       with other changes (call ``get_db().commit()`` afterwards); see :meth:`update`
    170                                                   :rtype: dict
    171                                                   """
-   172       150          2.4      0.0      4.6          self._check_columns(data)
-   173       150          0.6      0.0      1.2          names = ", ".join(data)
-   174       150          2.1      0.0      4.1          placeholders = ", ".join("?" for _ in data)
-   175       300         26.2      0.1     50.3          cursor = self.db.execute(
-   176       150          0.7      0.0      1.3              f"INSERT INTO {self.table} ({names}) VALUES ({placeholders})", list(data.values())
+   172       150          2.0      0.0      3.8          self._check_columns(data)
+   173       150          9.2      0.1     17.6          names = ", ".join(data)
+   174       150          1.9      0.0      3.5          placeholders = ", ".join("?" for _ in data)
+   175       300         22.7      0.1     43.2          cursor = self.db.execute(
+   176       150          0.6      0.0      1.1              f"INSERT INTO {self.table} ({names}) VALUES ({placeholders})", list(data.values())
    177                                                   )
    178       150          0.2      0.0      0.3          if commit:
    179                                                       self.db.commit()
-   180       150         19.9      0.1     38.3          return self.find_by_id(cursor.lastrowid)
+   180       150         16.0      0.1     30.5          return self.find_by_id(cursor.lastrowid)
 
-Total time: 0.0355083 s
+Total time: 0.0257696 s
 File: /app/database.py
 Function: Repository.update at line 182
 
@@ -404,21 +404,21 @@ Line #      Hits         Time  Per Hit   % Time  Line Contents
    194                                                           get_db().commit()
    195                                                   :rtype: dict
    196                                                   """
-   197       150          0.7      0.0      1.9          if not is_storable_id(record_id):
+   197       150          0.5      0.0      1.8          if not is_storable_id(record_id):
    198                                                       return None
-   199       150          0.2      0.0      0.4          if not data:
+   199       150          0.1      0.0      0.5          if not data:
    200                                                       return self.find_by_id(record_id)
-   201       150          2.1      0.0      6.0          self._check_columns(data)
-   202       150          1.3      0.0      3.8          assignments = ", ".join(f"{column} = ?" for column in data)
-   203       300         18.6      0.1     52.3          cursor = self.db.execute(
-   204       150          0.3      0.0      0.8              f"UPDATE {self.table} SET {assignments} WHERE {self.id_column} = ?",
+   201       150          1.8      0.0      6.9          self._check_columns(data)
+   202       150          1.1      0.0      4.4          assignments = ", ".join(f"{column} = ?" for column in data)
+   203       300         13.7      0.0     53.2          cursor = self.db.execute(
+   204       150          0.2      0.0      0.9              f"UPDATE {self.table} SET {assignments} WHERE {self.id_column} = ?",
    205       150          0.3      0.0      1.0              [*data.values(), record_id],
    206                                                   )
-   207       150          0.2      0.0      0.5          if commit:
+   207       150          0.1      0.0      0.5          if commit:
    208                                                       self.db.commit()
-   209       150         11.8      0.1     33.3          return self.find_by_id(record_id) if cursor.rowcount else None
+   209       150          8.0      0.1     30.9          return self.find_by_id(record_id) if cursor.rowcount else None
 
-Total time: 0.977386 s
+Total time: 0.882665 s
 File: /app/common/auth.py
 Function: authenticate at line 77
 
@@ -431,34 +431,34 @@ Line #      Hits         Time  Per Hit   % Time  Line Contents
     81                                               :rtype: dict
     82                                               :raises AuthenticationError: If the token is missing/invalid/expired or the account is not active
     83                                               """
-    84       610          9.3      0.0      0.9      if g.get("current_user"):
+    84       610          8.0      0.0      0.9      if g.get("current_user"):
     85                                                   return g.current_user
     86                                           
-    87       610         15.2      0.0      1.6      token = _read_bearer_token()
+    87       610         13.2      0.0      1.5      token = _read_bearer_token()
     88       610          0.3      0.0      0.0      if token is None:
     89                                                   _reject_authentication("Missing authentication token. Log in and send 'Authorization: Bearer <token>'")
     90       610          0.3      0.0      0.0      try:
-    91       610        398.1      0.7     40.7          payload = jwt.decode(token, current_app.config["SECRET_KEY"], algorithms=[TOKEN_ALGORITHM])
+    91       610        344.4      0.6     39.0          payload = jwt.decode(token, current_app.config["SECRET_KEY"], algorithms=[TOKEN_ALGORITHM])
     92                                               except jwt.ExpiredSignatureError:
     93                                                   _reject_authentication("Authentication token has expired. Please log in again")
     94                                               except jwt.InvalidTokenError:
     95                                                   _reject_authentication("Invalid authentication token")
     96                                           
-    97      1830        526.4      0.3     53.9      row = get_db().execute(
+    97      1830        489.4      0.3     55.4      row = get_db().execute(
     98       610          0.4      0.0      0.0          "SELECT user_id, full_name, username, email, department, role, account_status"
     99                                                   " FROM users WHERE user_id = ?",
-   100       610          1.4      0.0      0.1          (int(payload["sub"]),),
-   101       610          6.9      0.0      0.7      ).fetchone()
-   102       610          5.7      0.0      0.6      user = row_to_dict(row)
+   100       610          1.3      0.0      0.1          (int(payload["sub"]),),
+   101       610          6.4      0.0      0.7      ).fetchone()
+   102       610          6.0      0.0      0.7      user = row_to_dict(row)
    103       610          0.4      0.0      0.0      if user is None:
    104                                                   _reject_authentication("User account no longer exists")
-   105       610          0.9      0.0      0.1      if user["account_status"] != AccountStatus.ACTIVE:
+   105       610          1.1      0.0      0.1      if user["account_status"] != AccountStatus.ACTIVE:
    106                                                   _reject_authentication(f"User account is {user['account_status'].lower()}", user)
    107                                           
-   108       610         10.6      0.0      1.1      g.current_user = user
-   109       610          1.4      0.0      0.1      return user
+   108       610         10.4      0.0      1.2      g.current_user = user
+   109       610          1.2      0.0      0.1      return user
 
-Total time: 0.0736214 s
+Total time: 0.0566739 s
 File: /app/common/audit.py
 Function: log_event at line 21
 
@@ -480,33 +480,33 @@ Line #      Hits         Time  Per Hit   % Time  Line Contents
     34                                               :param commit: ``False`` saves the record in the same commit as the change it describes
     35                                                   (the caller commits); see :meth:`database.Repository.update`
     36                                               """
-    37       300          0.3      0.0      0.4      if user is None:
-    38       300          5.2      0.0      7.1          user = g.get("current_user")
+    37       300          0.3      0.0      0.5      if user is None:
+    38       300          3.7      0.0      6.6          user = g.get("current_user")
     39       300          0.2      0.0      0.3      if service is None:
-    40       300         10.3      0.0     14.0          service = request.blueprint if request else None
+    40       300          7.9      0.0     14.0          service = request.blueprint if request else None
     41       300          0.2      0.0      0.3      try:
-    42       300          8.8      0.0     12.0          db = get_db()
-    43       600         29.5      0.0     40.1          db.execute(
-    44       300          0.4      0.0      0.5              "INSERT INTO logs (user_id, username, action, description, timestamp, severity_level, related_service)"
+    42       300          6.2      0.0     11.0          db = get_db()
+    43       600         23.2      0.0     40.9          db.execute(
+    44       300          0.2      0.0      0.4              "INSERT INTO logs (user_id, username, action, description, timestamp, severity_level, related_service)"
     45                                                       " VALUES (?, ?, ?, ?, ?, ?, ?)",
     46       300          0.2      0.0      0.3              (
-    47       300          0.5      0.0      0.6                  user.get("user_id") if user else None,
+    47       300          0.3      0.0      0.6                  user.get("user_id") if user else None,
     48       300          0.3      0.0      0.5                  user.get("username") if user else None,
-    49       300          0.2      0.0      0.2                  action,
-    50       300          0.2      0.0      0.3                  description,
-    51       300         10.0      0.0     13.6                  utc_now(),
-    52       300          0.3      0.0      0.4                  severity,
+    49       300          0.1      0.0      0.2                  action,
+    50       300          0.1      0.0      0.2                  description,
+    51       300          8.3      0.0     14.7                  utc_now(),
+    52       300          0.2      0.0      0.3                  severity,
     53       300          0.2      0.0      0.3                  service,
     54                                                       ),
     55                                                   )
-    56       300          0.3      0.0      0.4          if commit:
+    56       300          0.2      0.0      0.4          if commit:
     57                                                       db.commit()
-    58       300          6.4      0.0      8.7          g.audit_logged = True
+    58       300          4.9      0.0      8.6          g.audit_logged = True
     59                                               except Exception:  # Logging must never break the request itself.
     60                                                   from flask import current_app
     61                                                   current_app.logger.exception("Could not write audit log '%s'", action)
 
-Total time: 0.226174 s
+Total time: 0.20505 s
 File: /app/database.py
 Function: get_db at line 16
 
@@ -518,13 +518,13 @@ Line #      Hits         Time  Per Hit   % Time  Line Contents
     19                                               :return: Connection whose rows behave like dicts (``sqlite3.Row``)
     20                                               :rtype: sqlite3.Connection
     21                                               """
-    22      3170         56.4      0.0     24.9      if "db" not in g:
+    22      3170         44.7      0.0     21.8      if "db" not in g:
     23                                                   # timeout: when another service (container) is writing, wait for its lock
     24                                                   # instead of failing at once; after the timeout the request gets a 503.
-    25      1220        104.3      0.1     46.1          db = sqlite3.connect(current_app.config["DATABASE"],
-    26       610          5.8      0.0      2.6                               timeout=current_app.config.get("DATABASE_TIMEOUT", 5))
-    27       610          1.0      0.0      0.5          db.row_factory = sqlite3.Row
-    28       610         13.9      0.0      6.1          db.execute("PRAGMA foreign_keys = ON")
-    29       610          9.6      0.0      4.3          g.db = db
-    30      3170         35.1      0.0     15.5      return g.db
+    25      1220        103.1      0.1     50.3          db = sqlite3.connect(current_app.config["DATABASE"],
+    26       610          4.8      0.0      2.3                               timeout=current_app.config.get("DATABASE_TIMEOUT", 5))
+    27       610          0.9      0.0      0.4          db.row_factory = sqlite3.Row
+    28       610         13.7      0.0      6.7          db.execute("PRAGMA foreign_keys = ON")
+    29       610          9.0      0.0      4.4          g.db = db
+    30      3170         28.8      0.0     14.0      return g.db
 

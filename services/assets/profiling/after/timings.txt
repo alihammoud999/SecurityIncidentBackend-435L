@@ -1,10 +1,10 @@
 Assets workload (after), best of 3 runs
 Linux 6.18.58.1-microsoft-standard-WSL2, Python 3.12.16
 ---------------------------------------
-list_assets     20 calls      427.9 ms total    21.395 ms per call
-get_asset      300 calls      437.0 ms total     1.457 ms per call
-search         150 calls      790.2 ms total     5.268 ms per call
-add_asset       50 calls     1316.5 ms total    26.329 ms per call
-update_asset   100 calls     2623.2 ms total    26.232 ms per call
-delete_asset    30 calls      763.3 ms total    25.444 ms per call
-TOTAL          650 calls     6358.0 ms total
+list_assets     20 calls      376.4 ms total    18.822 ms per call
+get_asset      300 calls      380.0 ms total     1.267 ms per call
+search         150 calls      671.2 ms total     4.474 ms per call
+add_asset       50 calls     1176.0 ms total    23.520 ms per call
+update_asset   100 calls     2609.0 ms total    26.090 ms per call
+delete_asset    30 calls      795.2 ms total    26.506 ms per call
+TOTAL          650 calls     6007.8 ms total

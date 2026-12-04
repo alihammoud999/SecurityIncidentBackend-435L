@@ -1,15 +1,15 @@
 Enhancement: Circuit Breaker (Incident service -> Notification service)
-Linux 6.18.58.1-microsoft-standard-WSL2, Python 3.12.16
+Windows 11, Python 3.12.10
 20 assignments per case; timeout 1 s; the circuit opens after 3 failures in a row
 
 Service     breaker   per assignment    slowest     total  sent  circuit
-healthy        with          30.4 ms      37 ms    0.61 s    20  closed
-stuck       without        1041.2 ms    1052 ms   20.82 s     0  -
-stuck          with         170.9 ms    1045 ms    3.42 s     0  open
-stopped     without          17.8 ms      27 ms    0.36 s     0  -
-stopped        with          17.9 ms      28 ms    0.36 s     0  open
-broken      without          20.8 ms      40 ms    0.42 s     0  -
-broken         with          17.8 ms      25 ms    0.36 s     0  open
+healthy        with          33.6 ms      47 ms    0.67 s    20  closed
+stuck       without        1058.5 ms    1141 ms   21.17 s     0  -
+stuck          with         176.1 ms    1058 ms    3.52 s     0  open
+stopped     without        1036.3 ms    1050 ms   20.73 s     0  -
+stopped        with         174.1 ms    1043 ms    3.48 s     0  open
+broken      without          39.1 ms      55 ms    0.78 s     0  -
+broken         with          25.4 ms      46 ms    0.51 s     0  open
 
 Scenarios:
   healthy  Notification service answers normally

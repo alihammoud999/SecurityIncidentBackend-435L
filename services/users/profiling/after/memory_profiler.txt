@@ -1,23 +1,23 @@
 Process memory during the Users workload (after), sampled every 10 ms
-  start:    42.46 MiB
-  peak:     75.38 MiB  (+32.93 MiB)
-  end:      43.35 MiB  (+0.89 MiB)
-  samples: 561
+  start:    42.47 MiB
+  peak:     75.45 MiB  (+32.98 MiB)
+  end:      43.42 MiB  (+0.95 MiB)
+  samples: 525
 
 Line-by-line memory of GET /users with 2004 users (3 calls)
 Filename: /app/services/users/routes.py
 
 Line #    Mem usage    Increment  Occurrences   Line Contents
 =============================================================
-   226    43.72 MiB    43.39 MiB           3   @bp.route("/users", methods=["GET"])
-   227                                         @author("Ali Hammoud")
-   228                                         @require_roles(Role.ADMIN, Role.AUDITOR)
-   229                                         def get_all_users():
-   230                                             """Retrieve All Users.
-   231                                         
-   232                                             Returns a list of user objects (password hashes are never returned).
-   233                                             """
-   234    43.72 MiB     0.01 MiB           3       all_users = users.find_all_public()
-   235    43.72 MiB     0.32 MiB           3       return success(all_users, f"{len(all_users)} user(s) found")
+   222    43.79 MiB    43.46 MiB           3   @bp.route("/users", methods=["GET"])
+   223                                         @author("Ali Hammoud")
+   224                                         @require_roles(Role.ADMIN, Role.AUDITOR)
+   225                                         def get_all_users():
+   226                                             """Retrieve All Users.
+   227                                         
+   228                                             Returns a list of user objects (password hashes are never returned).
+   229                                             """
+   230    43.79 MiB     0.01 MiB           3       all_users = users.find_all_public()
+   231    43.79 MiB     0.32 MiB           3       return success(all_users, f"{len(all_users)} user(s) found")
 
 

@@ -1,14 +1,14 @@
 Enhancement: Database Indexing (Asset Management service)
-Linux 6.18.58.1-microsoft-standard-WSL2, Python 3.12.16
+Windows 11, Python 3.12.10
 Data: 5000 assets, 20000 incidents, 20000 vulnerabilities; 200 requests per GET case, 50 deletes
 Indexes: idx_incidents_asset_id, idx_vulnerabilities_affected_asset_id, idx_assets_owner_id, idx_assets_type_criticality
 
 Request                         without       with  speed-up
-GET /assets/<id>               5.684 ms   1.666 ms      3.4x
-search type + criticality      4.021 ms   3.375 ms      1.2x
-search type only               8.718 ms   9.104 ms      1.0x
-search criticality only       11.866 ms  12.854 ms      0.9x
-DELETE /assets/<id>           37.300 ms  27.367 ms      1.4x
+GET /assets/<id>              12.161 ms   3.176 ms      3.8x
+search type + criticality      6.377 ms   5.215 ms      1.2x
+search type only              11.128 ms  11.499 ms      1.0x
+search criticality only       13.578 ms  14.113 ms      1.0x
+DELETE /assets/<id>           35.830 ms  18.963 ms      1.9x
 
 Query plans (what SQLite does)
   GET /assets/<id>
