@@ -21,7 +21,7 @@ from common.errors import Conflict, NotFound, ServiceUnavailable, ValidationErro
 from common.responses import get_json_body, success
 from common.validators import (clean_string, reject_unknown_fields, require_fields, validate_choice,
                                validate_threat_value)
-from database import utc_now
+from database import get_db, utc_now
 from services.threats import feed
 from services.threats.models import ThreatRepository
 from services.threats.signature import DEVELOPER, sign_responses
@@ -79,12 +79,15 @@ def add_threat():
         raise Conflict(f"Threat indicator '{threat_value}' of type '{threat_type}' already exists "
                        f"(threat_id {existing['threat_id']})")
     try:
-        threat = threats.insert({**record, "date_added": utc_now()})
+        threat = threats.insert({**record, "date_added": utc_now()}, commit=False)
     except sqlite3.IntegrityError:  # Same indicator inserted concurrently.
         raise Conflict(f"Threat indicator '{threat_value}' of type '{threat_type}' already exists")
 
+    # Sprint 2 optimization: the threat and its audit record are saved in ONE commit
+    # (profiling showed 2 commits per write were the largest cost of add/update/delete).
     log_event("THREAT_ADDED", f"Threat #{threat['threat_id']} added: {threat_type} '{threat_value}' "
-                              f"(severity {threat['severity_level']})")
+                              f"(severity {threat['severity_level']})", commit=False)
+    get_db().commit()
     return success(threat, "Threat indicator added successfully", 201)
 
 
@@ -158,10 +161,11 @@ def update_threat(threat_id):
     reject_unknown_fields(data, UPDATABLE_FIELDS)
 
     changes = _clean_updatable_fields(data)
-    updated = threats.update(threat_id, changes)
+    updated = threats.update(threat_id, changes, commit=False)
     changed = [field for field in changes if changes[field] != threat[field]]
     log_event("THREAT_UPDATED", f"Threat #{threat_id} ({threat['threat_type']} '{threat['threat_value']}') "
-                                f"updated fields: {', '.join(changed) or 'none'}")
+                                f"updated fields: {', '.join(changed) or 'none'}", commit=False)
+    get_db().commit()
     return success(updated, "Threat information updated successfully")
 
 
@@ -222,7 +226,8 @@ def delete_threat(threat_id):
     Responses: ``200`` deleted (the deleted record is returned), ``403`` not allowed, ``404`` not found.
     """
     threat = _find_or_404(threat_id)
-    threats.delete(threat_id)
+    threats.delete(threat_id, commit=False)
     log_event("THREAT_DELETED", f"Threat #{threat_id} deleted: {threat['threat_type']} '{threat['threat_value']}'",
-              severity=LogSeverity.WARNING)
+              severity=LogSeverity.WARNING, commit=False)
+    get_db().commit()
     return success(threat, f"Threat indicator {threat_id} deleted successfully")
