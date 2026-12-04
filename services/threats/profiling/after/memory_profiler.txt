@@ -1,0 +1,33 @@
+Process memory during the threats workload (after), sampled every 10 ms
+  start:    54.73 MiB
+  peak:     61.20 MiB  (+6.46 MiB)
+  end:      57.65 MiB  (+2.91 MiB)
+  samples: 461
+
+Line-by-line memory of GET /threats with 2000 indicators (3 calls)
+Filename: C:\Users\zarzo\OneDrive\Documents\SecurityIncidentBackend-435L\services\threats\routes.py
+
+Line #    Mem usage    Increment  Occurrences   Line Contents
+=============================================================
+    94    60.88 MiB    58.46 MiB           3   @bp.route("/threats", methods=["GET"])
+    95                                         @author(DEVELOPER)
+    96                                         @require_roles(Role.ADMIN, Role.ANALYST, Role.AUDITOR)
+    97                                         def get_all_threats():
+    98                                             """Retrieve All Threat Indicators.
+    99                                         
+   100                                             Returns a list of threat records (type, value, description, severity, source, date added).
+   101                                             """
+   102    60.91 MiB   180.45 MiB           3       all_threats = threats.find_all()
+   103    60.92 MiB     1.57 MiB           3       return success(all_threats, f"{len(all_threats)} threat indicator(s) found")
+
+
+Filename: C:\Users\zarzo\OneDrive\Documents\SecurityIncidentBackend-435L\database.py
+
+Line #    Mem usage    Increment  Occurrences   Line Contents
+=============================================================
+   116    60.88 MiB   179.56 MiB           3       def find_all(self):
+   117                                                 """Return every record, ordered by id."""
+   118    60.91 MiB     0.62 MiB           3           rows = self.db.execute(f"SELECT * FROM {self.table} ORDER BY {self.id_column}").fetchall()
+   119    60.91 MiB     0.27 MiB        6453           return [dict(row) for row in rows]
+
+

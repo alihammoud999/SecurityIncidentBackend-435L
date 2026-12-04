@@ -1,0 +1,48 @@
+Process memory during the reports workload (after), sampled every 10 ms
+  start:    57.04 MiB
+  peak:     69.32 MiB  (+12.28 MiB)
+  end:      68.93 MiB  (+11.89 MiB)
+  samples: 214
+
+Line-by-line memory of GET /reports/summary (5 source services, 9,000+ records) (3 calls)
+Filename: C:\Users\zarzo\OneDrive\Documents\SecurityIncidentBackend-435L\services\reports\routes.py
+
+Line #    Mem usage    Increment  Occurrences   Line Contents
+=============================================================
+    80    69.18 MiB    69.27 MiB           3   @bp.route("/reports/summary", methods=["GET"])
+    81                                         @author(DEVELOPER)
+    82                                         @require_roles(Role.ADMIN, Role.AUDITOR)
+    83                                         def summary_report():
+    84                                             """Generate Security Summary Report.
+    85                                         
+    86                                             ``users``, ``assets``, ``open_incidents`` (status exactly ``Open``), ``critical_threats``,
+    87                                             plus total incidents, incidents by severity, total threats and the 5 most recent activities.
+    88                                             Sources: users, assets, incidents, threats and logs services.
+    89                                             Responses: ``200`` report, ``400`` bad parameter, ``403`` not allowed, ``503`` a source service failed.
+    90                                             """
+    91    66.80 MiB   194.36 MiB           3       return success(_builder().summary(), "Security summary report generated successfully")
+
+
+Filename: C:\Users\zarzo\OneDrive\Documents\SecurityIncidentBackend-435L\services\reports\report_builder.py
+
+Line #    Mem usage    Increment  Occurrences   Line Contents
+=============================================================
+    81    69.18 MiB   199.83 MiB           3       def summary(self):
+    82                                                 """Security Summary Report: overview from the users, assets, incidents, threats and logs services."""
+    83    69.23 MiB    -7.53 MiB           3           users = self.source.fetch("users")
+    84    69.44 MiB    -6.14 MiB           3           assets = self.source.fetch("assets")
+    85    69.45 MiB    -6.51 MiB           3           incidents = self.source.fetch("incidents")
+    86    68.83 MiB    -5.89 MiB           3           threats = self.source.fetch("threats")
+    87    69.19 MiB    -3.50 MiB           3           logs = self.source.fetch("logs")
+    88    69.19 MiB   -17.79 MiB           6           return self._stamp({
+    89    69.19 MiB    -4.57 MiB           3               "users": len(users),
+    90    69.19 MiB    -4.57 MiB           3               "assets": len(assets),
+    91    69.19 MiB -5502.79 MiB        3609               "open_incidents": sum(1 for i in incidents if i.get("status") == IncidentStatus.OPEN),
+    92    69.19 MiB -11449.27 MiB        7509               "critical_threats": sum(1 for t in threats if t.get("severity_level") == Severity.CRITICAL),
+    93    69.19 MiB    -4.57 MiB           3               "total_incidents": len(incidents),
+    94    69.19 MiB    -4.57 MiB           3               "incidents_by_severity": self.count_by(incidents, "severity", Severity.ALL),
+    95    69.19 MiB    -4.57 MiB           3               "total_threats": len(threats),
+    96    69.19 MiB -100641.59 MiB       30003               "recent_activities": sorted(logs, key=lambda log: log["log_id"], reverse=True)[:TOP_N],
+    97                                                 })
+
+

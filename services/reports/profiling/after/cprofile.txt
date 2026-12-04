@@ -1,0 +1,78 @@
+===== Top 30 functions by cumulative time (after) =====
+         1500813 function calls (1497508 primitive calls) in 4.863 seconds
+
+   Ordered by: cumulative time
+   List reduced from 455 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.001    0.001    4.863    4.863 workload.py:124(run)
+       70    0.000    0.000    4.861    0.069 test.py:1163(get)
+   220/70    0.003    0.000    4.861    0.069 testing.py:204(open)
+   220/70    0.002    0.000    4.836    0.069 test.py:1062(open)
+   220/70    0.003    0.000    4.834    0.069 test.py:984(run_wsgi_app)
+   220/70    0.003    0.000    4.814    0.069 test.py:1230(run_wsgi_app)
+   220/70    0.002    0.000    4.809    0.069 app.py:1529(__call__)
+   220/70    0.002    0.000    4.809    0.069 app.py:1479(wsgi_app)
+   220/70    0.002    0.000    4.701    0.067 app.py:904(full_dispatch_request)
+   220/70    0.002    0.000    4.680    0.067 app.py:879(dispatch_request)
+   220/70    0.075    0.000    4.678    0.067 auth.py:154(wrapped)
+      150    0.001    0.000    3.683    0.025 report_builder.py:37(fetch)
+      150    0.002    0.000    3.682    0.025 service_client.py:89(get)
+      150    0.002    0.000    3.680    0.025 service_client.py:62(call)
+      150    0.002    0.000    2.908    0.019 workload.py:110(network)
+       10    0.035    0.004    1.809    0.181 routes.py:137(analytics_report)
+       10    0.024    0.002    1.163    0.116 routes.py:80(summary_report)
+       10    0.001    0.000    1.136    0.114 report_builder.py:81(summary)
+       90    0.517    0.006    1.081    0.012 database.py:116(find_all)
+       30    0.020    0.001    1.071    0.036 routes.py:126(get_all_logs)
+      150    0.795    0.005    0.795    0.005 {method 'fetchall' of 'sqlite3.Cursor' objects}
+      940    0.005    0.000    0.785    0.001 __init__.py:299(loads)
+      940    0.004    0.000    0.765    0.001 decoder.py:333(decode)
+      150    0.001    0.000    0.764    0.005 workload.py:63(json)
+      940    0.755    0.001    0.757    0.001 decoder.py:344(raw_decode)
+      220    0.001    0.000    0.691    0.003 responses.py:25(success)
+      220    0.002    0.000    0.689    0.003 __init__.py:138(jsonify)
+      220    0.012    0.000    0.685    0.003 provider.py:189(response)
+      440    0.003    0.000    0.658    0.001 provider.py:166(dumps)
+      570    0.003    0.000    0.655    0.001 __init__.py:183(dumps)
+
+
+===== Top 30 functions by tottime time (after) =====
+         1500813 function calls (1497508 primitive calls) in 4.863 seconds
+
+   Ordered by: internal time
+   List reduced from 455 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+      150    0.795    0.005    0.795    0.005 {method 'fetchall' of 'sqlite3.Cursor' objects}
+      940    0.755    0.001    0.757    0.001 decoder.py:344(raw_decode)
+      440    0.647    0.001    0.647    0.001 encoder.py:205(iterencode)
+       90    0.517    0.006    1.081    0.012 database.py:116(find_all)
+      590    0.287    0.000    0.287    0.000 {method 'execute' of 'sqlite3.Connection' objects}
+   517300    0.154    0.000    0.154    0.000 {method 'get' of 'dict' objects}
+       30    0.123    0.004    0.235    0.008 models.py:19(find_all_with_owner)
+      220    0.110    0.001    0.117    0.001 {built-in method _sqlite3.connect}
+       30    0.109    0.004    0.240    0.008 models.py:24(find_all_with_names)
+      220    0.103    0.000    0.103    0.000 {method 'close' of 'sqlite3.Connection' objects}
+   220/70    0.075    0.000    4.678    0.067 auth.py:154(wrapped)
+       10    0.074    0.007    0.219    0.022 analytics.py:97(asset_risk)
+      110    0.059    0.001    0.183    0.002 {built-in method _collections._count_elements}
+   100080    0.036    0.000    0.065    0.000 report_builder.py:72(<genexpr>)
+       10    0.035    0.004    1.809    0.181 routes.py:137(analytics_report)
+    30000    0.033    0.000    0.062    0.000 analytics.py:46(parse_time)
+       10    0.031    0.003    0.060    0.006 analytics.py:136(brute_force_suspects)
+      200    0.026    0.000    0.038    0.000 {built-in method builtins.sorted}
+     8670    0.025    0.000    0.036    0.000 analytics.py:57(risk_level)
+       10    0.024    0.002    1.163    0.116 routes.py:80(summary_report)
+       30    0.020    0.001    1.071    0.036 routes.py:126(get_all_logs)
+    73500    0.020    0.000    0.024    0.000 {built-in method builtins.isinstance}
+       10    0.019    0.002    0.069    0.007 analytics.py:80(mean_time_to_resolve)
+    10010    0.018    0.000    0.035    0.000 analytics.py:151(<genexpr>)
+    17460    0.017    0.000    0.074    0.000 {built-in method builtins.sum}
+    18680    0.017    0.000    0.025    0.000 {built-in method builtins.max}
+       10    0.014    0.001    0.596    0.060 routes.py:128(activity_report)
+       10    0.013    0.001    0.046    0.005 analytics.py:61(incident_trend)
+5630/5190    0.013    0.000    0.016    0.000 {method 'decode' of 'bytes' objects}
+    50010    0.012    0.000    0.012    0.000 report_builder.py:147(<genexpr>)
+
+
