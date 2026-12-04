@@ -31,7 +31,7 @@ COPY services/__init__.py services/
 COPY services/users/__init__.py services/users/models.py services/users/
 COPY services/threats/__init__.py services/threats/signature.py services/threats/
 COPY services/audit_logs/__init__.py services/audit_logs/models.py services/audit_logs/routes.py \
-     services/audit_logs/run.py services/audit_logs/
+     services/audit_logs/run.py services/audit_logs/indexes.sql services/audit_logs/
 
 # Run as a normal user. /data is where the shared database volume is mounted.
 RUN useradd --create-home --uid 1000 appuser \

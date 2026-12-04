@@ -44,7 +44,7 @@ SHARED_FILES = ("app.py", "config.py", "database.py", "schema.sql", "seed.py", "
                 "common", "services/__init__.py", "services/users/__init__.py", "services/users/models.py",
                 "services/threats/__init__.py", "services/threats/signature.py")
 #: Files and folders of this service that are part of the package (tests and profiling are not).
-SERVICE_FILES = ("__init__.py", "models.py", "routes.py", "run.py", "requirements.txt")
+SERVICE_FILES = ("__init__.py", "models.py", "routes.py", "run.py", "indexes.sql", "requirements.txt")
 
 
 @init

@@ -10,6 +10,7 @@ PATCH are answered with 405 and the attempt is itself logged), and the
 ``logs_are_immutable`` trigger in ``schema.sql`` blocks UPDATE statements.
 """
 
+import os
 import re
 from datetime import datetime, timezone
 
@@ -22,7 +23,7 @@ from common.errors import APIError, NotFound, ValidationError
 from common.responses import get_json_body, success
 from common.validators import (clean_string, reject_unknown_fields, require_fields, validate_choice,
                                validate_date, validate_positive_int)
-from database import utc_now
+from database import create_indexes_on_start, utc_now
 from services import SERVICE_NAMES
 from services.audit_logs.models import LogRepository
 from services.threats.signature import DEVELOPER, sign_responses
@@ -30,6 +31,8 @@ from services.users.models import UserRepository
 
 bp = Blueprint("audit_logs", __name__)
 sign_responses(bp)
+# Sprint 2 optimization: indexes for the log searches (see indexes.sql).
+create_indexes_on_start(bp, os.path.join(os.path.dirname(os.path.abspath(__file__)), "indexes.sql"))
 logs = LogRepository()
 users = UserRepository()
 
