@@ -7,9 +7,19 @@ sends a ``Vulnerability Alert`` to the asset owner for every High/Critical vulne
 
 Notification status: ``Unread`` when created, ``Read`` (with ``read_date``) once marked as read.
 Analysts and employees only ever see their own notifications; admins and auditors see everyone's.
+
+Sprint 2:
+
+* Enhancement "Third-Party Notification Provider": each new notification is also delivered by
+  mock email (and SMS for High/Critical), with retries; see ``providers.py``.
+* A database that cannot be used returns ``503``; ``GET /notifications/fault-demo`` returns a
+  safe ``500`` when ``ENABLE_FAULT_DEMO=1`` (status-code demo).
 """
 
-from flask import Blueprint, request
+import os
+import sqlite3
+
+from flask import Blueprint, current_app, jsonify, request
 
 from common.audit import log_event
 from common.auth import author, current_user, deny, ensure_self_or_roles, require_roles
@@ -19,6 +29,7 @@ from common.responses import get_json_body, success
 from common.validators import (clean_string, reject_unknown_fields, require_fields, validate_choice,
                                validate_positive_int)
 from database import utc_now
+from services.notifications import providers
 from services.notifications.models import NotificationRepository
 from services.users.models import UserRepository
 
@@ -29,6 +40,14 @@ users = UserRepository()
 #: Roles that may see every user's notifications.
 OVERSIGHT_ROLES = (Role.ADMIN, Role.AUDITOR)
 SEARCH_FILTERS = ("user_id", "notification_type", "severity_level", "status")
+
+
+@bp.errorhandler(sqlite3.OperationalError)
+def database_unavailable(error):
+    """The database is locked, read-only or missing: answer 503 without internal details."""
+    current_app.logger.error("Database unavailable: %s", error)
+    return jsonify({"status": "error",
+                    "message": "The notification database is temporarily unavailable. Try again later"}), 503
 
 
 def find_notification_or_404(notification_id):
@@ -78,7 +97,16 @@ def create_notification():
     })
     log_event("NOTIFICATION_CREATED",
               f"{notification_type} ({severity}) sent to '{recipient['username']}': {title}")
-    return success(notification, "Notification created successfully", 201)
+
+    deliveries = providers.dispatch(notification, recipient)
+    failed = [d for d in deliveries if d["status"] == providers.DELIVERY_FAILED]
+    if failed:
+        log_event("NOTIFICATION_DELIVERY_FAILED",
+                  f"Notification {notification['notification_id']}: {providers.summary(failed)} "
+                  f"after {providers.MAX_ATTEMPTS} attempts ({failed[0]['last_error']})",
+                  severity=LogSeverity.ERROR)
+    return success({**notification, "deliveries": deliveries},
+                   f"Notification created successfully (delivery: {providers.summary(deliveries)})", 201)
 
 
 @bp.route("/notifications/user/<int:user_id>", methods=["GET"])
@@ -183,3 +211,45 @@ def delete_notification(notification_id):
               f"Notification {notification_id} ('{notification['title']}') of user {notification['user_id']} deleted",
               severity=LogSeverity.WARNING)
     return success(message=f"Notification {notification_id} deleted successfully")
+
+
+@bp.route("/notifications/<int:notification_id>/deliveries", methods=["GET"])
+@author("Taha Ramadan")
+@require_roles(Role.ADMIN, Role.AUDITOR)
+def get_notification_deliveries(notification_id):
+    """Retrieve the email/SMS deliveries of a notification (Third-Party Provider enhancement).
+
+    Responses: ``200`` list of deliveries, ``403`` not admin/auditor, ``404`` notification not found.
+    """
+    find_notification_or_404(notification_id)
+    deliveries = providers.deliveries_for(notification_id)
+    return success(deliveries, f"{len(deliveries)} delivery(ies): {providers.summary(deliveries)}")
+
+
+@bp.route("/notifications/<int:notification_id>/deliveries/retry", methods=["POST"])
+@author("Taha Ramadan")
+@require_roles(Role.ADMIN)
+def retry_notification_deliveries(notification_id):
+    """Retry the Failed email/SMS deliveries of a notification (no request body needed).
+
+    Responses: ``200`` retried (or nothing to retry), ``403`` not admin, ``404`` notification not found.
+    """
+    notification = find_notification_or_404(notification_id)
+    retried, deliveries = providers.retry_failed(notification)
+    still_failed = sum(d["status"] == providers.DELIVERY_FAILED for d in deliveries)
+    log_event("NOTIFICATION_DELIVERY_RETRIED",
+              f"Notification {notification_id}: {retried} failed delivery(ies) retried, {still_failed} still failed",
+              severity=LogSeverity.WARNING if still_failed else LogSeverity.INFO)
+    if retried == 0:
+        return success(deliveries, "No failed deliveries to retry")
+    return success(deliveries, f"{retried} delivery(ies) retried: {providers.summary(deliveries)}")
+
+
+@bp.route("/notifications/fault-demo", methods=["GET"])
+@author("Taha Ramadan")
+@require_roles(Role.ADMIN)
+def notification_fault_demo():
+    """Simulate an unexpected server error (only when ``ENABLE_FAULT_DEMO=1``, otherwise ``404``)."""
+    if os.environ.get("ENABLE_FAULT_DEMO") != "1":
+        raise NotFound("Fault demo is disabled")
+    raise RuntimeError("Simulated failure inside the Notification service (fault demo)")
