@@ -19,8 +19,9 @@ WORKDIR /app
 COPY services/playbooks/requirements.txt /tmp/requirements.txt
 RUN pip install --no-cache-dir -r /tmp/requirements.txt
 
-# Unprivileged user; /data is the mount point of the shared SQLite volume.
-RUN useradd --create-home --uid 10001 appuser \
+# Unprivileged user; /data is the mount point of the shared SQLite volume. Same uid (1000) as
+# the other services' images, so every container can write the shared database file.
+RUN useradd --create-home --uid 1000 appuser \
     && mkdir -p /data \
     && chown appuser:appuser /data
 
@@ -34,6 +35,9 @@ VOLUME ["/data"]
 
 HEALTHCHECK --interval=15s --timeout=3s --start-period=10s --retries=3 \
     CMD python -c "import os, urllib.request; urllib.request.urlopen('http://127.0.0.1:' + os.environ['PORT'] + '/', timeout=2)"
+
+# Flask's server, running as PID 1, stops cleanly on SIGINT (docker stop sends SIGTERM by default).
+STOPSIGNAL SIGINT
 
 # SECRET_KEY is not baked into the image: it must come from the environment at run time.
 CMD ["python", "services/playbooks/run.py"]
