@@ -1,0 +1,4 @@
+# Runtime packages of this service only (tests and tools are in the Makefile / build.py).
+Flask==3.1.3
+PyJWT==2.15.1
+requests==2.34.2

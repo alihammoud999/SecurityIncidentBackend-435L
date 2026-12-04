@@ -9,9 +9,17 @@ The severity level must agree with the CVSS score, using the CVSS v3.1 rating ba
 
 High and Critical vulnerabilities automatically send a ``Vulnerability Alert`` to the
 affected asset's owner through the Notification service API (``POST /notifications``).
+
+Sprint 2: the service runs in its own container. The Notification service is found
+through the ``NOTIFICATIONS_URL`` environment variable (e.g. ``http://notifications:5008``),
+a database that cannot be used returns ``503``, and ``GET /vulnerabilities/fault-demo``
+returns a safe ``500`` when ``ENABLE_FAULT_DEMO=1`` (for the status-code demo).
 """
 
-from flask import Blueprint, request
+import os
+import sqlite3
+
+from flask import Blueprint, current_app, jsonify, request
 
 from common.audit import log_event
 from common.auth import author, require_roles
@@ -22,7 +30,7 @@ from common.service_client import ServiceClient
 from common.validators import (clean_string, reject_unknown_fields, require_fields, validate_choice,
                                validate_cve, validate_cvss, validate_date, validate_positive_int,
                                validate_transition)
-from database import utc_now
+from database import get_db, utc_now
 from services.assets.models import AssetRepository
 from services.vulnerabilities.models import VulnerabilityRepository
 
@@ -35,6 +43,20 @@ RESOLVED_STATUSES = (VulnerabilityStatus.RESOLVED, VulnerabilityStatus.CLOSED)
 #: Severities that trigger an automatic Vulnerability Alert notification.
 ALERT_SEVERITIES = (Severity.HIGH, Severity.CRITICAL)
 SEARCH_FILTERS = ("cve_identifier", "severity_level", "affected_asset_id", "status", "title")
+
+
+def notifications_client():
+    """Client for the Notification service (its own container in Sprint 2)."""
+    url = os.environ.get("NOTIFICATIONS_URL")
+    return ServiceClient(base_url=url) if url else ServiceClient()
+
+
+@bp.errorhandler(sqlite3.OperationalError)
+def database_unavailable(error):
+    """The database is locked, read-only or missing: answer 503 without internal details."""
+    current_app.logger.error("Database unavailable: %s", error)
+    return jsonify({"status": "error",
+                    "message": "The vulnerability database is temporarily unavailable. Try again later"}), 503
 
 
 def severity_for_cvss(score):
@@ -67,7 +89,7 @@ def send_vulnerability_alert(vulnerability, asset):
     if vulnerability["severity_level"] not in ALERT_SEVERITIES or not asset["owner_id"]:
         return None
     try:
-        return ServiceClient().post("/notifications", json={
+        return notifications_client().post("/notifications", json={
             "user_id": asset["owner_id"],
             "title": f"{vulnerability['severity_level']} vulnerability on {asset['asset_name']}",
             "message": f"{vulnerability['cve_identifier']} ({vulnerability['title']}, CVSS "
@@ -121,7 +143,7 @@ def add_vulnerability():
     if vulnerabilities.find_one_where(cve_identifier=cve, affected_asset_id=asset_id):
         raise Conflict(f"{cve} is already recorded for asset {asset_id}")
 
-    vulnerability = vulnerabilities.insert({
+    vulnerability = vulnerabilities.add({
         "title": title,
         "description": description,
         "cve_identifier": cve,
@@ -134,6 +156,7 @@ def add_vulnerability():
     })
     log_event("VULNERABILITY_CREATED", f"{cve} ({severity}, CVSS {cvss}) added on asset {asset_id}",
               severity=LogSeverity.WARNING if severity == Severity.CRITICAL else LogSeverity.INFO)
+    get_db().commit()   # one commit for the record and its audit entry, before calling another service
     message = "Vulnerability created successfully"
     alert = send_vulnerability_alert(vulnerability, asset)
     if alert:
@@ -200,11 +223,12 @@ def update_vulnerability(vulnerability_id):
     check_severity_matches_cvss(changes.get("severity_level", vulnerability["severity_level"]),
                                 changes.get("cvss_score", vulnerability["cvss_score"]))
 
-    updated = vulnerabilities.update(vulnerability_id, changes)
+    updated = vulnerabilities.change(vulnerability_id, changes)
     description = f"Vulnerability {vulnerability_id} updated fields: {', '.join(changes)}"
     if "status" in changes:
         description += f" (status '{vulnerability['status']}' -> '{updated['status']}')"
     log_event("VULNERABILITY_UPDATED", description)
+    get_db().commit()
     return success(updated, "Vulnerability updated successfully")
 
 
@@ -254,3 +278,17 @@ def delete_vulnerability(vulnerability_id):
               f"Vulnerability {vulnerability_id} ({vulnerability['cve_identifier']}) deleted",
               severity=LogSeverity.WARNING)
     return success(message=f"Vulnerability {vulnerability_id} deleted successfully")
+
+
+@bp.route("/vulnerabilities/fault-demo", methods=["GET"])
+@author("Taha Ramadan")
+@require_roles(Role.ADMIN)
+def vulnerability_fault_demo():
+    """Simulate an unexpected server error (only when ``ENABLE_FAULT_DEMO=1``).
+
+    Used to show that a ``500`` response hides the stack trace. Disabled by default,
+    in which case the route answers ``404``.
+    """
+    if os.environ.get("ENABLE_FAULT_DEMO") != "1":
+        raise NotFound("Fault demo is disabled")
+    raise RuntimeError("Simulated failure inside the Vulnerability service (fault demo)")

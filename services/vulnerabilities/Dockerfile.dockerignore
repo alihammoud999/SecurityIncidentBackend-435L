@@ -1,0 +1,16 @@
+# Files kept out of the image build context (used by "docker build -f services/vulnerabilities/Dockerfile .").
+.git
+.venv
+venv
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/target
+**/.pybuilder
+**/tests
+**/profiling
+tests
+postman
+*.db
+.env
+**/outbox

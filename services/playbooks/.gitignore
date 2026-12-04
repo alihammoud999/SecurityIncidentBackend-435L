@@ -1,0 +1,8 @@
+target/
+outbox/
+*.lprof
+*.prof
+.coverage
+.pybuilder/
+profiling/*/.coverage
+profiling/*/*.prof

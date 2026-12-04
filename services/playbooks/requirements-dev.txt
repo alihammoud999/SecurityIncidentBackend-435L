@@ -1,0 +1,7 @@
+# Development tools for this service: tests, coverage, profiling and the PyBuilder build.
+pytest==9.1.1
+pytest-cov==7.1.0
+coverage==7.18.0
+line_profiler==5.1.0
+memory-profiler==0.61.0
+pybuilder==0.13.25

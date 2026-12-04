@@ -1,0 +1,33 @@
+Service: vulnerabilities | phase: before | seeded records: 2000 | 2026-12-04 18:41:17
+Workload: 1020 requests
+Memory at start: 45.3 MiB | peak: 48.7 MiB | growth: 3.4 MiB | samples: 61
+
+Filename: C:\Users\tahar\Documents\SecurityIncidentBackend-435L\services\vulnerabilities\profiling\workload.py
+
+Line #    Mem usage    Increment  Occurrences   Line Contents
+=============================================================
+    86    48.42 MiB    48.42 MiB           1   def run(app, headers):
+    87                                             """Call the real routes a fixed number of times."""
+    88    48.42 MiB     0.00 MiB           1       rng = random.Random(7)
+    89    48.42 MiB     0.00 MiB           1       client = app.test_client()
+    90    48.73 MiB     0.00 MiB         301       for n in range(NEW_RECORDS):
+    91    48.73 MiB     0.31 MiB         900           check(client.post("/vulnerabilities", headers=headers, json={
+    92    48.73 MiB     0.00 MiB         300               "title": f"Workload finding {n}", "description": "Created by the profiling workload",
+    93    48.73 MiB     0.00 MiB         300               "cve_identifier": f"CVE-2026-{20000 + n}", "cvss_score": 5.0, "severity_level": "Medium",
+    94    48.73 MiB     0.00 MiB         600               "affected_asset_id": rng.randint(1, SEED_ASSETS), "discovery_source": "Profiling"}), 201)
+    95    49.04 MiB   -85.93 MiB         301       for n in range(SEARCHES):
+    96    49.04 MiB  -171.24 MiB         600           query = rng.choice((f"cve_identifier=CVE-2020-{10000 + rng.randint(0, SEED_RECORDS - 1)}",
+    97    49.04 MiB   -85.62 MiB         300                               f"affected_asset_id={rng.randint(1, SEED_ASSETS)}",
+    98    49.04 MiB   -85.62 MiB         300                               f"affected_asset_id={rng.randint(1, SEED_ASSETS)}&status=Open",
+    99    49.04 MiB   -85.62 MiB         300                               "severity_level=Critical&status=Open"))
+   100    49.04 MiB   -85.62 MiB         300           check(client.get(f"/vulnerabilities/search?{query}", headers=headers), 200)
+   101    48.74 MiB    -0.31 MiB         301       for n in range(READS):
+   102    48.74 MiB     0.02 MiB         300           check(client.get(f"/vulnerabilities/{rng.randint(1, SEED_RECORDS)}", headers=headers), 200)
+   103    48.74 MiB     0.00 MiB         101       for n in range(UPDATES):
+   104    48.74 MiB     0.00 MiB         300           check(client.put(f"/vulnerabilities/{rng.randint(1, SEED_RECORDS)}", headers=headers,
+   105    48.74 MiB     0.00 MiB         200                            json={"description": f"Updated by workload {n}"}), 200)
+   106    49.86 MiB   -13.36 MiB          21       for n in range(LISTS):
+   107    49.86 MiB   -12.24 MiB          20           check(client.get("/vulnerabilities", headers=headers), 200)
+   108    48.92 MiB    -0.94 MiB           1       return NEW_RECORDS + SEARCHES + READS + UPDATES + LISTS
+
+

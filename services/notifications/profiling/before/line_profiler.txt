@@ -1,0 +1,100 @@
+Service: notifications | phase: before | seeded records: 2000 | 2026-12-04 18:43:51 | 1000 requests in 4.865 s (with line tracing)
+Timer unit: 0.001 s
+
+Total time: 1.75476 s
+File: C:\Users\tahar\Documents\SecurityIncidentBackend-435L\services\notifications\routes.py
+Function: create_notification at line 64
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+    64                                           @bp.route("/notifications", methods=["POST"])
+    65                                           @author("Taha Ramadan")
+    66                                           @require_roles(Role.ADMIN)
+    67                                           def create_notification():
+    68                                               """Create Notification.
+    69                                           
+    70                                               Request body: ``user_id, title, message, notification_type, severity_level``.
+    71                                               New notifications are always ``Unread``.
+    72                                               Responses: ``201`` created, ``400`` validation error, ``403`` not admin, ``404`` user not found.
+    73                                               """
+    74       300         38.1      0.1      2.2      data = get_json_body()
+    75       300          0.1      0.0      0.0      fields = ("user_id", "title", "message", "notification_type", "severity_level")
+    76       300          2.2      0.0      0.1      reject_unknown_fields(data, fields)
+    77       300          2.0      0.0      0.1      require_fields(data, fields)
+    78                                           
+    79       300          0.8      0.0      0.0      user_id = validate_positive_int(data["user_id"], "user_id")
+    80       300          1.3      0.0      0.1      title = clean_string(data["title"], "title", max_length=150)
+    81       300          0.8      0.0      0.0      message = clean_string(data["message"], "message", max_length=1000)
+    82       300          0.5      0.0      0.0      notification_type = validate_choice(data["notification_type"], "notification_type", NotificationType.ALL)
+    83       300          0.3      0.0      0.0      severity = validate_choice(data["severity_level"], "severity_level", Severity.ALL)
+    84                                           
+    85       300         31.0      0.1      1.8      recipient = users.find_by_id(user_id)
+    86       300          0.1      0.0      0.0      if recipient is None:
+    87                                                   raise NotFound(f"User with id {user_id} not found")
+    88                                           
+    89       600        514.5      0.9     29.3      notification = notifications.insert({
+    90       300          0.1      0.0      0.0          "user_id": user_id,
+    91       300          0.1      0.0      0.0          "title": title,
+    92       300          0.1      0.0      0.0          "message": message,
+    93       300          0.1      0.0      0.0          "notification_type": notification_type,
+    94       300          0.1      0.0      0.0          "severity_level": severity,
+    95       300          0.1      0.0      0.0          "status": NotificationStatus.UNREAD,
+    96       300          5.8      0.0      0.3          "creation_date": utc_now(),
+    97                                               })
+    98       600        431.7      0.7     24.6      log_event("NOTIFICATION_CREATED",
+    99       300          0.4      0.0      0.0                f"{notification_type} ({severity}) sent to '{recipient['username']}': {title}")
+   100                                           
+   101       300        688.6      2.3     39.2      deliveries = providers.dispatch(notification, recipient)
+   102       300          0.4      0.0      0.0      failed = [d for d in deliveries if d["status"] == providers.DELIVERY_FAILED]
+   103       300          0.1      0.0      0.0      if failed:
+   104                                                   log_event("NOTIFICATION_DELIVERY_FAILED",
+   105                                                             f"Notification {notification['notification_id']}: {providers.summary(failed)} "
+   106                                                             f"after {providers.MAX_ATTEMPTS} attempts ({failed[0]['last_error']})",
+   107                                                             severity=LogSeverity.ERROR)
+   108       600         33.3      0.1      1.9      return success({**notification, "deliveries": deliveries},
+   109       300          2.2      0.0      0.1                     f"Notification created successfully (delivery: {providers.summary(deliveries)})", 201)
+
+Total time: 0.188211 s
+File: C:\Users\tahar\Documents\SecurityIncidentBackend-435L\services\notifications\routes.py
+Function: get_user_notifications at line 112
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   112                                           @bp.route("/notifications/user/<int:user_id>", methods=["GET"])
+   113                                           @author("Taha Ramadan")
+   114                                           @require_roles(Role.ADMIN, Role.ANALYST, Role.EMPLOYEE, Role.AUDITOR)
+   115                                           def get_user_notifications(user_id):
+   116                                               """Retrieve User Notifications.
+   117                                           
+   118                                               Admins and auditors can view anyone's; analysts and employees only their own.
+   119                                               A user with no notifications gets an empty list.
+   120                                               Responses: ``200`` list (may be empty), ``403`` someone else's, ``404`` user not found.
+   121                                               """
+   122       300          3.1      0.0      1.6      ensure_self_or_roles(user_id, *OVERSIGHT_ROLES)
+   123       300         25.9      0.1     13.8      if users.find_by_id(user_id) is None:
+   124                                                   raise NotFound(f"User with id {user_id} not found")
+   125       300        115.8      0.4     61.5      records = notifications.search(exact={"user_id": user_id})
+   126       300         43.4      0.1     23.1      return success(records, f"{len(records)} notification(s) found, {count_unread(records)} unread")
+
+Total time: 0.686889 s
+File: C:\Users\tahar\Documents\SecurityIncidentBackend-435L\services\notifications\providers.py
+Function: dispatch at line 162
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   162                                           def dispatch(notification, user, mode=None):
+   163                                               """Deliver a new notification through every channel it needs.
+   164                                           
+   165                                               :param notification: The stored notification
+   166                                               :param user: The recipient's user record (needs ``email`` and ``username``)
+   167                                               :return: The stored delivery records
+   168                                               :rtype: list[dict]
+   169                                               """
+   170       300          3.2      0.0      0.5      ensure_delivery_table()
+   171       600          1.5      0.0      0.2      for channel in channels_for(notification):
+   172       300          3.7      0.0      0.5          provider = PROVIDERS[channel](mode)
+   173       300          0.5      0.0      0.1          recipient = recipient_for(channel, user)
+   174       300        162.2      0.5     23.6          result = send_with_retry(provider, recipient, notification["title"], notification["message"])
+   175       300        468.6      1.6     68.2          _store_delivery(notification["notification_id"], channel, recipient, result)
+   176       300         47.2      0.2      6.9      return deliveries_for(notification["notification_id"])
+

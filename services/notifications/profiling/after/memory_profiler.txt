@@ -1,0 +1,29 @@
+Service: notifications | phase: after | seeded records: 2000 | 2026-12-04 18:52:53
+Workload: 1000 requests
+Memory at start: 45.3 MiB | peak: 46.4 MiB | growth: 1.1 MiB | samples: 50
+
+Filename: C:\Users\tahar\Documents\SecurityIncidentBackend-435L\services\notifications\profiling\workload.py
+
+Line #    Mem usage    Increment  Occurrences   Line Contents
+=============================================================
+    81    46.80 MiB    46.80 MiB           1   def run(app, headers):
+    82                                             """Call the real routes a fixed number of times."""
+    83    46.80 MiB     0.00 MiB           1       rng = random.Random(7)
+    84    46.80 MiB     0.00 MiB           1       client = app.test_client()
+    85    46.80 MiB     0.00 MiB           1       users = EXTRA_USERS + len(SEED_USERS)
+    86    46.86 MiB     0.00 MiB         301       for n in range(NEW_RECORDS):
+    87    46.86 MiB     0.06 MiB         900           check(client.post("/notifications", headers=headers, json={
+    88    46.86 MiB     0.00 MiB         300               "user_id": rng.randint(1, users), "title": f"Workload alert {n}", "message": "Created by the workload",
+    89    46.86 MiB     0.00 MiB         600               "notification_type": "System Notification", "severity_level": "Low"}), 201)
+    90    47.11 MiB   -78.88 MiB         301       for n in range(USER_LISTS):
+    91    47.11 MiB   -78.64 MiB         300           check(client.get(f"/notifications/user/{rng.randint(1, users)}", headers=headers), 200)
+    92    46.85 MiB    -0.25 MiB         201       for n in range(READS):
+    93    46.85 MiB     0.00 MiB         200           check(client.get(f"/notifications/{rng.randint(1, SEED_RECORDS)}", headers=headers), 200)
+    94    46.95 MiB     0.00 MiB         101       for n in range(MARK_READ):
+    95    46.95 MiB     0.09 MiB         100           check(client.put(f"/notifications/{rng.randint(1, SEED_RECORDS)}/read", headers=headers), 200)
+    96    46.97 MiB     0.00 MiB         101       for n in range(SEARCHES):
+    97    46.97 MiB     0.03 MiB         300           check(client.get(f"/notifications/search?user_id={rng.randint(1, users)}&status=Unread",
+    98    46.97 MiB     0.00 MiB         200                            headers=headers), 200)
+    99    46.97 MiB     0.00 MiB           1       return NEW_RECORDS + USER_LISTS + READS + MARK_READ + SEARCHES
+
+

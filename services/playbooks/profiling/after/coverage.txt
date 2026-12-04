@@ -1,0 +1,18 @@
+Service: playbooks | phase: after | seeded records: 2000 | 2026-12-04 18:56:38
+$ pytest tests -q -p no:cacheprovider --cov=services.playbooks --cov-config=.coveragerc --cov-report=term-missing
+........................................................................ [ 75%]
+..s....................                                                  [100%]
+=============================== tests coverage ================================
+______________ coverage: platform win32, python 3.12.10-final-0 _______________
+
+Name                 Stmts   Miss  Cover   Missing
+--------------------------------------------------
+__init__.py              0      0   100%
+models.py               34      1    97%   27
+recommendations.py      52      0   100%
+routes.py              208      2    99%   240, 306
+run.py                  42      3    93%   20, 73, 80
+workflow_alerts.py      79      2    97%   152-153
+--------------------------------------------------
+TOTAL                  415      8    98%
+94 passed, 1 skipped in 12.76s

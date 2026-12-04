@@ -1,0 +1,21 @@
+Enhancement: Circuit Breaker (Incident service -> Notification service)
+Windows 11, Python 3.12.10
+20 assignments per case; timeout 1 s; the circuit opens after 3 failures in a row
+
+Service     breaker   per assignment    slowest     total  sent  circuit
+healthy        with          33.6 ms      47 ms    0.67 s    20  closed
+stuck       without        1058.5 ms    1141 ms   21.17 s     0  -
+stuck          with         176.1 ms    1058 ms    3.52 s     0  open
+stopped     without        1036.3 ms    1050 ms   20.73 s     0  -
+stopped        with         174.1 ms    1043 ms    3.48 s     0  open
+broken      without          39.1 ms      55 ms    0.78 s     0  -
+broken         with          25.4 ms      46 ms    0.51 s     0  open
+
+Scenarios:
+  healthy  Notification service answers normally
+  stuck    Notification service does not answer (timeout 1 s)
+  stopped  Notification container stopped (connection refused)
+  broken   Notification service answers 500
+
+With the breaker, only the first failed calls wait; after that, assignments answer
+at once and say 'not sent: ... circuit open' until a trial call succeeds.

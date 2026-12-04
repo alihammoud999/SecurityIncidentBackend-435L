@@ -86,6 +86,7 @@ To save a change and its audit record in one commit (faster, and never one witho
 Run the `make` targets from the service folder with the virtual environment active.
 If Windows blocks `line_profiler` ("An Application Control policy has blocked this file"),
 use `make profile-docker STAGE=before`, which runs all three profilers in a Linux container.
+`make build` starts PyBuilder through `python` instead of `pyb.exe` for the same reason.
 Always compare a "before" and an "after" measured the same way.
 
 The Users login is rate limited (`services/users/rate_limit.py`): too many wrong passwords for

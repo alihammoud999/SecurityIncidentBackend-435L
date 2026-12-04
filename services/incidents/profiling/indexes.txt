@@ -1,0 +1,23 @@
+Enhancement: Database Indexing (Incident Management service)
+Windows 11, Python 3.12.10
+Data: 10000 incidents, 50000 investigation notes; 200 GET requests, 50 notes added and 10 employees deleted per run
+Indexes: idx_investigation_notes_incident_id, idx_incidents_reporter_id, idx_incidents_assigned_analyst_id, idx_investigation_notes_analyst_id
+
+Case                                without       with  speed-up
+GET /incidents/<id>                9.610 ms   4.445 ms      2.2x
+POST /incidents/<id>/notes        15.058 ms  16.485 ms      0.9x
+delete a user (Users service)     25.265 ms   8.156 ms      3.1x
+
+Query plans (what SQLite does)
+  GET /incidents/<id>
+    without: SCAN investigation_notes
+    with:    SEARCH investigation_notes USING INDEX idx_investigation_notes_incident_id (incident_id=?)
+  delete a user (Users service)
+    without: SCAN incidents
+    with:    SEARCH incidents USING COVERING INDEX idx_incidents_reporter_id (reporter_id=?)
+  (their notes)
+    without: SCAN investigation_notes
+    with:    SEARCH investigation_notes USING COVERING INDEX idx_investigation_notes_analyst_id (analyst_id=?)
+  incidents of an analyst
+    without: SCAN incidents
+    with:    SEARCH incidents USING COVERING INDEX idx_incidents_assigned_analyst_id (assigned_analyst_id=?)

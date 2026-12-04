@@ -9,16 +9,17 @@ from flask import Blueprint, current_app
 
 from common.audit import log_event
 from common.auth import author, current_user, deny, require_roles
-from common.constants import (AccountStatus, IncidentCategory, IncidentStatus, NotificationType, Role,
-                              Severity)
+from common.constants import (AccountStatus, IncidentCategory, IncidentStatus, LogSeverity, NotificationType,
+                              Role, Severity)
 from common.errors import APIError, NotFound, ValidationError
 from common.responses import get_json_body, success
 from common.service_client import ServiceClient
 from common.validators import (clean_string, reject_unknown_fields, require_fields, validate_choice,
                                validate_positive_int, validate_transition)
-from database import utc_now
+from database import create_indexes_on_start, get_db, utc_now
 from services.assets.models import AssetRepository
-from services.incidents.models import IncidentRepository, InvestigationNoteRepository
+from services.incidents.circuit_breaker import OPEN, breaker_for, setting
+from services.incidents.models import INDEXES_FILE, IncidentRepository, InvestigationNoteRepository
 from services.users.models import UserRepository
 
 bp = Blueprint("incidents", __name__)
@@ -26,6 +27,7 @@ incidents = IncidentRepository()
 notes = InvestigationNoteRepository()
 assets = AssetRepository()
 users = UserRepository()
+create_indexes_on_start(bp, INDEXES_FILE)
 
 
 def _get_incident_or_404(incident_id):
@@ -45,16 +47,37 @@ def _ensure_incident_access(incident):
         deny("You can only view incidents you reported")
 
 
+def _record_circuit_change(old_state, new_state, breaker):
+    """Write every state change of a circuit breaker to the audit logs and the service log."""
+    description = f"Circuit to the {breaker.service} service changed from '{old_state}' to '{new_state}'"
+    if new_state == OPEN:
+        description += (f" after {breaker.failures} failed call(s); calls are skipped for "
+                        f"{breaker.reset_seconds:g} s")
+    current_app.logger.warning(description)
+    log_event(f"CIRCUIT_{new_state.upper().replace('-', '_')}", description,
+              severity=LogSeverity.WARNING if new_state == OPEN else LogSeverity.INFO)
+
+
+def notification_breaker():
+    """The circuit breaker of this service process's calls to the Notification service."""
+    return breaker_for(current_app._get_current_object(), "Notification", on_change=_record_circuit_change)
+
+
 def _notify_assigned_analyst(incident, analyst):
     """Ask the Notification service to alert the analyst (service-to-service API call).
 
+    The call goes through a circuit breaker (``circuit_breaker.py``): when the
+    Notification service keeps failing, it is not called for a while and the
+    assignment answers at once instead of waiting for the network timeout.
     The assignment itself never fails because of the notification.
 
     :return: ``"sent"`` or the reason it was not sent
     :rtype: str
     """
+    client = ServiceClient()
+    client.timeout = setting("NOTIFICATION_TIMEOUT_SECONDS")
     try:
-        ServiceClient().post("/notifications", json={
+        notification_breaker().call(client.post, "/notifications", json={
             "user_id": analyst["user_id"],
             "title": f"Incident #{incident['incident_id']} assigned to you",
             "message": f"You have been assigned incident #{incident['incident_id']} "
@@ -96,9 +119,10 @@ def create_incident():
         "asset_id": asset_id,
         "status": IncidentStatus.OPEN,
         "creation_date": utc_now(),
-    })
+    }, commit=False)
     log_event("INCIDENT_CREATED", f"Incident #{incident['incident_id']} '{incident['title']}' reported "
-                                  f"(severity {incident['severity']}, asset #{asset_id})")
+                                  f"(severity {incident['severity']}, asset #{asset_id})", commit=False)
+    get_db().commit()                     # the incident and its audit record are saved together
     return success(incidents.find_with_notes(incident["incident_id"]), "Incident created successfully", 201)
 
 
@@ -120,9 +144,11 @@ def get_incident(incident_id):
     Analysts: only incidents assigned to them. Employees: only incidents they reported.
     Responses: ``200`` found, ``403`` not their incident, ``404`` not found.
     """
-    incident = _get_incident_or_404(incident_id)
+    incident = incidents.find_with_notes(incident_id)          # one lookup, with the names and notes
+    if incident is None:
+        raise NotFound(f"Incident with id {incident_id} not found")
     _ensure_incident_access(incident)
-    return success(incidents.find_with_notes(incident_id))
+    return success(incident)
 
 
 @bp.route("/incidents/<int:incident_id>/assign", methods=["PUT"])
@@ -153,12 +179,27 @@ def assign_incident(incident_id):
     if analyst["account_status"] != AccountStatus.ACTIVE:
         raise ValidationError(f"Analyst '{analyst['username']}' account is {analyst['account_status'].lower()}")
 
-    incidents.update(incident_id, {"assigned_analyst_id": analyst_id})
+    incidents.update(incident_id, {"assigned_analyst_id": analyst_id}, commit=False)
     log_event("INCIDENT_ASSIGNED", f"Incident #{incident_id} assigned to analyst '{analyst['username']}' "
-                                   f"(id {analyst_id})")
+                                   f"(id {analyst_id})", commit=False)
+    get_db().commit()
+    # Only after the commit: the network call never holds the database lock, and nobody is
+    # notified about an assignment that was not saved.
     notification = _notify_assigned_analyst(incident, analyst)
     return success({"incident": incidents.find_with_notes(incident_id), "notification": notification},
                    f"Incident assigned to '{analyst['username']}'")
+
+
+@bp.route("/incidents/circuit-breaker", methods=["GET"])
+@author("Ali Hammoud")
+@require_roles(Role.ADMIN, Role.AUDITOR)
+def get_circuit_breaker():
+    """State of the circuit breaker on the calls to the Notification service (monitoring).
+
+    ``state`` is ``closed`` (normal), ``open`` (calls skipped for ``retry_after_seconds``)
+    or ``half-open`` (one trial call allowed).
+    """
+    return success(notification_breaker().status())
 
 
 @bp.route("/incidents/<int:incident_id>/status", methods=["PUT"])
@@ -184,9 +225,11 @@ def update_incident_status(incident_id):
     changes = {"status": new_status}
     if new_status == IncidentStatus.RESOLVED:
         changes["resolution_date"] = utc_now()
-    incidents.update(incident_id, changes)
+    incidents.update(incident_id, changes, commit=False)
     log_event("INCIDENT_STATUS_CHANGED",
-              f"Incident #{incident_id} status changed from '{incident['status']}' to '{new_status}'")
+              f"Incident #{incident_id} status changed from '{incident['status']}' to '{new_status}'",
+              commit=False)
+    get_db().commit()
     return success(incidents.find_with_notes(incident_id), f"Incident status updated to '{new_status}'")
 
 
@@ -216,6 +259,7 @@ def add_investigation_note(incident_id):
         "analyst_id": current_user()["user_id"],
         "note_content": content,
         "creation_timestamp": utc_now(),
-    })
-    log_event("INVESTIGATION_NOTE_ADDED", f"Note #{note['note_id']} added to incident #{incident_id}")
+    }, commit=False)
+    log_event("INVESTIGATION_NOTE_ADDED", f"Note #{note['note_id']} added to incident #{incident_id}", commit=False)
+    get_db().commit()
     return success(note, "Investigation note added successfully", 201)

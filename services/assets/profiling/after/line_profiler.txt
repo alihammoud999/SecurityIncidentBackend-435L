@@ -1,0 +1,464 @@
+line_profiler on the Assets workload (after); times in milliseconds
+
+Timer unit: 0.001 s
+
+Total time: 0.348641 s
+File: /app/services/assets/routes.py
+Function: get_all_assets at line 144
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   144                                           @bp.route("/assets", methods=["GET"])
+   145                                           @author("Ali Hammoud")
+   146                                           @require_roles(Role.ADMIN, Role.AUDITOR)
+   147                                           def get_all_assets():
+   148                                               """Retrieve All Assets: a list of assets with criticality, status and owner."""
+   149        20        219.8     11.0     63.1      all_assets = assets.find_all_with_owner()
+   150        20        128.8      6.4     36.9      return success(all_assets, f"{len(all_assets)} asset(s) found")
+
+Total time: 0.0973341 s
+File: /app/services/assets/routes.py
+Function: get_asset at line 153
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   153                                           @bp.route("/assets/<int:asset_id>", methods=["GET"])
+   154                                           @author("Ali Hammoud")
+   155                                           @require_roles(Role.ADMIN, Role.ANALYST, Role.AUDITOR)
+   156                                           def get_asset(asset_id):
+   157                                               """Retrieve Specific Asset, including its owner, related incidents and related vulnerabilities.
+   158                                           
+   159                                               Responses: ``200`` found, ``404`` not found.
+   160                                               """
+   161       300         62.0      0.2     63.7      asset = assets.find_with_relations(asset_id)
+   162       300          0.1      0.0      0.1      if asset is None:
+   163                                                   raise NotFound(f"Asset with id {asset_id} not found")
+   164       300         35.2      0.1     36.2      return success(asset)
+
+Total time: 0.50479 s
+File: /app/services/assets/routes.py
+Function: search_assets at line 167
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   167                                           @bp.route("/assets/search", methods=["GET"])
+   168                                           @author("Ali Hammoud")
+   169                                           @require_roles(Role.ADMIN, Role.ANALYST, Role.AUDITOR)
+   170                                           def search_assets():
+   171                                               """Search Assets with query-string parameters, combined with AND.
+   172                                           
+   173                                               * ``asset_type``, ``criticality_level``, ``status``: exact match (must be a valid value)
+   174                                               * ``asset_name``, ``ip_address``, ``department``: case-insensitive partial match
+   175                                           
+   176                                               Example: ``/assets/search?asset_type=Server&department=IT``
+   177                                               Responses: ``200`` with the matching assets (possibly empty), ``400`` invalid parameter.
+   178                                               """
+   179       150         10.0      0.1      2.0      params = request.args.to_dict()
+   180       150          1.2      0.0      0.2      reject_unknown_search_params(params, SEARCH_PARTIAL + SEARCH_EXACT)
+   181                                           
+   182       750          0.5      0.0      0.1      exact = {field: validate_choice(params[field], field, SEARCH_CHOICES[field])
+   183       750          0.3      0.0      0.1               for field in SEARCH_EXACT if field in params}
+   184       150          0.8      0.0      0.1      partial = {field: clean_string(params[field], field) for field in SEARCH_PARTIAL if field in params}
+   185       150        311.4      2.1     61.7      results = assets.search(exact=exact, partial=partial)
+   186       150        180.5      1.2     35.8      return success(results, f"{len(results)} asset(s) match the search")
+
+Total time: 0.935014 s
+File: /app/services/assets/routes.py
+Function: add_asset at line 55
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+    55                                           @bp.route("/assets", methods=["POST"])
+    56                                           @author("Ali Hammoud")
+    57                                           @require_roles(Role.ADMIN)
+    58                                           def add_asset():
+    59                                               """Add New Asset.
+    60                                           
+    61                                               Request body: ``asset_name, asset_type, ip_address, department, owner_id, criticality_level``
+    62                                               and optionally ``operating_system, location, status`` (default ``Active``).
+    63                                               Responses: ``201`` created, ``400`` validation error, ``403`` not admin.
+    64                                               """
+    65        50         17.2      0.3      1.8      data = get_json_body()
+    66        50          1.0      0.0      0.1      reject_unknown_fields(data, REQUIRED_FIELDS + OPTIONAL_FIELDS)
+    67        50          1.0      0.0      0.1      require_fields(data, REQUIRED_FIELDS)
+    68                                           
+    69       150         22.7      0.2      2.4      asset = assets.insert({
+    70        50          0.7      0.0      0.1          "asset_name": clean_string(data["asset_name"], "asset_name", max_length=100),
+    71        50          0.3      0.0      0.0          "asset_type": validate_choice(data["asset_type"], "asset_type", AssetType.ALL),
+    72        50          5.2      0.1      0.6          "ip_address": validate_ip(data["ip_address"]),
+    73        50          0.2      0.0      0.0          "operating_system": clean_optional_string(data.get("operating_system"), "operating_system", 100),
+    74        50          9.2      0.2      1.0          "owner_id": _validate_owner(data["owner_id"]),
+    75        50          0.6      0.0      0.1          "department": clean_string(data["department"], "department", max_length=100),
+    76        50          0.2      0.0      0.0          "location": clean_optional_string(data.get("location"), "location", 100),
+    77        50          0.3      0.0      0.0          "criticality_level": validate_choice(data["criticality_level"], "criticality_level", Severity.ALL),
+    78        50          0.2      0.0      0.0          "status": validate_choice(data.get("status", AssetStatus.ACTIVE), "status", AssetStatus.ALL),
+    79        50          2.0      0.0      0.2          "created_date": utc_now(),
+    80        50          0.0      0.0      0.0      }, commit=False)
+    81       150         13.5      0.1      1.4      log_event("ASSET_CREATED", f"Asset #{asset['asset_id']} '{asset['asset_name']}' created "
+    82       100          0.1      0.0      0.0                                 f"(criticality {asset['criticality_level']})", commit=False)
+    83        50        807.5     16.1     86.4      get_db().commit()
+    84        50         53.1      1.1      5.7      return success(assets.find_with_relations(asset["asset_id"]), "Asset created successfully", 201)
+
+Total time: 1.815 s
+File: /app/services/assets/routes.py
+Function: update_asset at line 87
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+    87                                           @bp.route("/assets/<int:asset_id>", methods=["PUT"])
+    88                                           @author("Ali Hammoud")
+    89                                           @require_roles(Role.ADMIN)
+    90                                           def update_asset(asset_id):
+    91                                               """Update Asset Information.
+    92                                           
+    93                                               Request body (any of): ``asset_name, owner_id, department, criticality_level, status``.
+    94                                               The response contains the updated asset and a ``changes`` object with the
+    95                                               old and new value of every changed field.
+    96                                               Responses: ``200`` updated, ``400`` validation error, ``403`` not admin, ``404`` not found.
+    97                                               """
+    98       100         34.1      0.3      1.9      data = get_json_body()
+    99       100          1.5      0.0      0.1      reject_unknown_fields(data, UPDATABLE_FIELDS)
+   100       100         18.4      0.2      1.0      asset = _get_asset_or_404(asset_id)
+   101                                           
+   102       100          0.1      0.0      0.0      changes = {}
+   103       100          0.1      0.0      0.0      if "asset_name" in data:
+   104                                                   changes["asset_name"] = clean_string(data["asset_name"], "asset_name", max_length=100)
+   105       100          0.1      0.0      0.0      if "owner_id" in data:
+   106                                                   changes["owner_id"] = _validate_owner(data["owner_id"])
+   107       100          0.1      0.0      0.0      if "department" in data:
+   108                                                   changes["department"] = clean_string(data["department"], "department", max_length=100)
+   109       100          0.1      0.0      0.0      if "criticality_level" in data:
+   110       100          0.6      0.0      0.0          changes["criticality_level"] = validate_choice(data["criticality_level"], "criticality_level", Severity.ALL)
+   111       100          0.1      0.0      0.0      if "status" in data:
+   112       100          0.4      0.0      0.0          changes["status"] = validate_choice(data["status"], "status", AssetStatus.ALL)
+   113                                           
+   114       100         34.1      0.3      1.9      updated = assets.update(asset_id, changes, commit=False)
+   115       400          0.5      0.0      0.0      differences = {field: {"old": asset[field], "new": updated[field]}
+   116       400          0.5      0.0      0.0                     for field in changes if asset[field] != updated[field]}
+   117       300         28.7      0.1      1.6      log_event("ASSET_UPDATED", f"Asset #{asset_id} '{updated['asset_name']}' updated: "
+   118       200          1.8      0.0      0.1                                 + (", ".join(f"{field} '{d['old']}' -> '{d['new']}'"
+   119       108          0.2      0.0      0.0                                              for field, d in differences.items()) or "no changes"),
+   120       100          0.1      0.0      0.0                commit=False)
+   121       100       1571.8     15.7     86.6      get_db().commit()
+   122       200        121.6      0.6      6.7      return success({"asset": assets.find_with_relations(asset_id), "changes": differences},
+   123       100          0.1      0.0      0.0                     "Asset updated successfully")
+
+Total time: 0.532141 s
+File: /app/services/assets/routes.py
+Function: delete_asset at line 126
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   126                                           @bp.route("/assets/<int:asset_id>", methods=["DELETE"])
+   127                                           @author("Ali Hammoud")
+   128                                           @require_roles(Role.ADMIN)
+   129                                           def delete_asset(asset_id):
+   130                                               """Delete Asset (Security Administrator only).
+   131                                           
+   132                                               Incidents that referenced the asset keep existing (their ``asset_id`` becomes
+   133                                               null); the asset's vulnerabilities are deleted with it.
+   134                                               Responses: ``200`` deleted, ``403`` not admin, ``404`` not found.
+   135                                               """
+   136        30          5.4      0.2      1.0      asset = _get_asset_or_404(asset_id)
+   137        30          8.8      0.3      1.7      assets.delete(asset_id, commit=False)
+   138        60          9.3      0.2      1.8      log_event("ASSET_DELETED", f"Asset #{asset_id} '{asset['asset_name']}' deleted", severity=LogSeverity.WARNING,
+   139        30          0.0      0.0      0.0                commit=False)
+   140        30        496.1     16.5     93.2      get_db().commit()
+   141        30         12.5      0.4      2.3      return success(message=f"Asset '{asset['asset_name']}' deleted successfully")
+
+Total time: 0.0089867 s
+File: /app/services/assets/routes.py
+Function: _validate_owner at line 40
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+    40                                           def _validate_owner(owner_id):
+    41                                               """Check that ``owner_id`` is the id of an existing user."""
+    42        50          0.4      0.0      4.3      validate_positive_int(owner_id, "owner_id")
+    43        50          8.5      0.2     94.9      if users.find_by_id(owner_id) is None:
+    44                                                   raise ValidationError(f"owner_id {owner_id} does not match any user")
+    45        50          0.1      0.0      0.8      return owner_id
+
+Total time: 0.0229905 s
+File: /app/services/assets/routes.py
+Function: _get_asset_or_404 at line 48
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+    48                                           def _get_asset_or_404(asset_id):
+    49       130         22.6      0.2     98.3      asset = assets.find_by_id(asset_id)
+    50       130          0.2      0.0      0.7      if asset is None:
+    51                                                   raise NotFound(f"Asset with id {asset_id} not found")
+    52       130          0.2      0.0      1.0      return asset
+
+Total time: 0.216949 s
+File: /app/services/assets/models.py
+Function: AssetRepository.find_all_with_owner at line 24
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+    24                                               def find_all_with_owner(self):
+    25                                                   """Return every asset with its owner's username and name."""
+    26        20        116.9      5.8     53.9          rows = self.db.execute(ASSETS_WITH_OWNER + " ORDER BY a.asset_id").fetchall()
+    27        20        100.0      5.0     46.1          return [dict(row) for row in rows]
+
+Total time: 0.174952 s
+File: /app/services/assets/models.py
+Function: AssetRepository.find_with_relations at line 29
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+    29                                               def find_with_relations(self, asset_id):
+    30                                                   """Return one asset with its owner, related incidents and related vulnerabilities.
+    31                                           
+    32                                                   :return: The asset, or ``None`` if it does not exist
+    33                                                   :rtype: dict
+    34                                                   """
+    35       450          4.7      0.0      2.7          if not is_storable_id(asset_id):      # e.g. /assets/99999999999999999999 cannot exist
+    36                                                       return None
+    37       450         76.9      0.2     43.9          asset = row_to_dict(self.db.execute(ASSETS_WITH_OWNER + " WHERE a.asset_id = ?", (asset_id,)).fetchone())
+    38       450          0.3      0.0      0.2          if asset is None:
+    39                                                       return None
+    40       900         46.5      0.1     26.6          asset["related_incidents"] = [dict(row) for row in self.db.execute(
+    41       450          0.3      0.0      0.2              "SELECT incident_id, title, severity, status FROM incidents WHERE asset_id = ? ORDER BY incident_id",
+    42       450          0.2      0.0      0.1              (asset_id,),
+    43                                                   )]
+    44       900         44.3      0.0     25.3          asset["related_vulnerabilities"] = [dict(row) for row in self.db.execute(
+    45       450          0.4      0.0      0.2              "SELECT vulnerability_id, title, cve_identifier, severity_level, status FROM vulnerabilities"
+    46                                                       " WHERE affected_asset_id = ? ORDER BY vulnerability_id",
+    47       450          0.2      0.0      0.1              (asset_id,),
+    48                                                   )]
+    49       450          1.1      0.0      0.6          return asset
+
+Total time: 0.310272 s
+File: /app/database.py
+Function: Repository.search at line 126
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   126                                               def search(self, exact=None, partial=None, date_from=None, date_to=None, date_column=None):
+   127                                                   """Search records.
+   128                                           
+   129                                                   :param exact: ``{column: value}`` pairs that must match exactly
+   130                                                   :type exact: dict
+   131                                                   :param partial: ``{column: text}`` pairs matched case-insensitively with ``LIKE %text%``
+   132                                                   :type partial: dict
+   133                                                   :param date_from: Keep records whose ``date_column`` is ``>=`` this ISO date
+   134                                                   :param date_to: Keep records whose ``date_column`` is ``<=`` this ISO date
+   135                                                   :param date_column: Column used by ``date_from`` / ``date_to``
+   136                                                   :return: List of matching records
+   137                                                   :rtype: list[dict]
+   138                                                   """
+   139       150          0.1      0.0      0.0          exact = exact or {}
+   140       150          0.1      0.0      0.0          partial = partial or {}
+   141       150          1.2      0.0      0.4          self._check_columns(list(exact) + list(partial) + ([date_column] if date_column else []))
+   142                                           
+   143       150          0.1      0.0      0.0          conditions, params = [], []
+   144       272          0.2      0.0      0.1          for column, value in exact.items():
+   145       122          0.1      0.0      0.0              conditions.append(f"{column} = ?")
+   146       122          0.0      0.0      0.0              params.append(value)
+   147       234          0.1      0.0      0.0          for column, value in partial.items():
+   148        84          0.1      0.0      0.0              conditions.append(f"{column} LIKE ? COLLATE NOCASE")
+   149        84          0.1      0.0      0.0              params.append(f"%{value}%")
+   150       150          0.1      0.0      0.0          if date_column and date_from:
+   151                                                       conditions.append(f"{date_column} >= ?")
+   152                                                       params.append(date_from)
+   153       150          0.1      0.0      0.0          if date_column and date_to:
+   154                                                       conditions.append(f"{date_column} <= ?")
+   155                                                       params.append(date_to)
+   156                                           
+   157       150          0.1      0.0      0.0          query = f"SELECT * FROM {self.table}"
+   158       150          0.1      0.0      0.0          if conditions:
+   159       150          0.2      0.0      0.1              query += " WHERE " + " AND ".join(conditions)
+   160       150          0.1      0.0      0.0          query += f" ORDER BY {self.id_column}"
+   161       150        307.8      2.1     99.2          return [dict(row) for row in self.db.execute(query, params).fetchall()]
+
+Total time: 0.0218683 s
+File: /app/database.py
+Function: Repository.insert at line 163
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   163                                               def insert(self, data, commit=True):
+   164                                                   """Insert a record and return it (with its new id).
+   165                                           
+   166                                                   :param data: ``{column: value}`` for the new record
+   167                                                   :type data: dict
+   168                                                   :param commit: ``False`` leaves the change uncommitted, to save it in one transaction
+   169                                                       with other changes (call ``get_db().commit()`` afterwards); see :meth:`update`
+   170                                                   :rtype: dict
+   171                                                   """
+   172        50          0.8      0.0      3.8          self._check_columns(data)
+   173        50          0.2      0.0      1.1          names = ", ".join(data)
+   174        50          0.9      0.0      4.3          placeholders = ", ".join("?" for _ in data)
+   175       100         12.1      0.1     55.5          cursor = self.db.execute(
+   176        50          0.2      0.0      1.1              f"INSERT INTO {self.table} ({names}) VALUES ({placeholders})", list(data.values())
+   177                                                   )
+   178        50          0.1      0.0      0.3          if commit:
+   179                                                       self.db.commit()
+   180        50          7.4      0.1     34.0          return self.find_by_id(cursor.lastrowid)
+
+Total time: 0.0330928 s
+File: /app/database.py
+Function: Repository.update at line 182
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   182                                               def update(self, record_id, data, commit=True):
+   183                                                   """Update some columns of a record and return the updated record (``None`` if missing).
+   184                                           
+   185                                                   :param record_id: Id of the record to update
+   186                                                   :param data: ``{column: new_value}``
+   187                                                   :type data: dict
+   188                                                   :param commit: ``False`` leaves the change uncommitted. Every commit waits for the disk,
+   189                                                       so saving a change and its audit log records in ONE commit is faster, and they are
+   190                                                       then saved together or not at all::
+   191                                           
+   192                                                           users.update(user_id, changes, commit=False)
+   193                                                           log_event("USER_UPDATED", "...", commit=False)
+   194                                                           get_db().commit()
+   195                                                   :rtype: dict
+   196                                                   """
+   197       100          0.5      0.0      1.5          if not is_storable_id(record_id):
+   198                                                       return None
+   199       100          0.1      0.0      0.3          if not data:
+   200                                                       return self.find_by_id(record_id)
+   201       100          1.6      0.0      4.7          self._check_columns(data)
+   202       100          1.7      0.0      5.1          assignments = ", ".join(f"{column} = ?" for column in data)
+   203       200         18.5      0.1     55.8          cursor = self.db.execute(
+   204       100          0.2      0.0      0.7              f"UPDATE {self.table} SET {assignments} WHERE {self.id_column} = ?",
+   205       100          0.3      0.0      0.9              [*data.values(), record_id],
+   206                                                   )
+   207       100          0.1      0.0      0.4          if commit:
+   208                                                       self.db.commit()
+   209       100         10.1      0.1     30.4          return self.find_by_id(record_id) if cursor.rowcount else None
+
+Total time: 0.0086075 s
+File: /app/database.py
+Function: Repository.delete at line 211
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   211                                               def delete(self, record_id, commit=True):
+   212                                                   """Delete a record (``commit=False``: see :meth:`update`).
+   213                                           
+   214                                                   :return: ``True`` if a record was deleted, ``False`` if it did not exist
+   215                                                   :rtype: bool
+   216                                                   """
+   217        30          0.2      0.0      1.8          if not is_storable_id(record_id):
+   218                                                       return False
+   219        30          8.3      0.3     96.6          cursor = self.db.execute(f"DELETE FROM {self.table} WHERE {self.id_column} = ?", (record_id,))
+   220        30          0.0      0.0      0.5          if commit:
+   221                                                       self.db.commit()
+   222        30          0.1      0.0      1.1          return cursor.rowcount > 0
+
+Total time: 0.877247 s
+File: /app/common/auth.py
+Function: authenticate at line 77
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+    77                                           def authenticate():
+    78                                               """Identify the user making the request and store it in ``g.current_user``.
+    79                                           
+    80                                               :return: The authenticated user (without the password hash)
+    81                                               :rtype: dict
+    82                                               :raises AuthenticationError: If the token is missing/invalid/expired or the account is not active
+    83                                               """
+    84       650          9.0      0.0      1.0      if g.get("current_user"):
+    85                                                   return g.current_user
+    86                                           
+    87       650         14.1      0.0      1.6      token = _read_bearer_token()
+    88       650          0.3      0.0      0.0      if token is None:
+    89                                                   _reject_authentication("Missing authentication token. Log in and send 'Authorization: Bearer <token>'")
+    90       650          0.3      0.0      0.0      try:
+    91       650        356.6      0.5     40.7          payload = jwt.decode(token, current_app.config["SECRET_KEY"], algorithms=[TOKEN_ALGORITHM])
+    92                                               except jwt.ExpiredSignatureError:
+    93                                                   _reject_authentication("Authentication token has expired. Please log in again")
+    94                                               except jwt.InvalidTokenError:
+    95                                                   _reject_authentication("Invalid authentication token")
+    96                                           
+    97      1950        471.7      0.2     53.8      row = get_db().execute(
+    98       650          0.4      0.0      0.0          "SELECT user_id, full_name, username, email, department, role, account_status"
+    99                                                   " FROM users WHERE user_id = ?",
+   100       650          1.2      0.0      0.1          (int(payload["sub"]),),
+   101       650          6.2      0.0      0.7      ).fetchone()
+   102       650          5.3      0.0      0.6      user = row_to_dict(row)
+   103       650          0.3      0.0      0.0      if user is None:
+   104                                                   _reject_authentication("User account no longer exists")
+   105       650          0.9      0.0      0.1      if user["account_status"] != AccountStatus.ACTIVE:
+   106                                                   _reject_authentication(f"User account is {user['account_status'].lower()}", user)
+   107                                           
+   108       650          9.8      0.0      1.1      g.current_user = user
+   109       650          1.2      0.0      0.1      return user
+
+Total time: 0.0484999 s
+File: /app/common/audit.py
+Function: log_event at line 21
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+    21                                           def log_event(action, description, severity=LogSeverity.INFO, service=None, user=None, commit=True):
+    22                                               """Write one audit log record.
+    23                                           
+    24                                               :param action: Short upper-case action name, e.g. ``"LOGIN_SUCCESS"``, ``"USER_DELETED"``
+    25                                               :type action: str
+    26                                               :param description: Human-readable details
+    27                                               :type description: str
+    28                                               :param severity: One of :class:`~common.constants.LogSeverity`
+    29                                               :type severity: str
+    30                                               :param service: Related service; defaults to the blueprint handling the request
+    31                                               :type service: str
+    32                                               :param user: ``{"user_id", "username"}`` of the actor; defaults to the logged-in user
+    33                                               :type user: dict
+    34                                               :param commit: ``False`` saves the record in the same commit as the change it describes
+    35                                                   (the caller commits); see :meth:`database.Repository.update`
+    36                                               """
+    37       180          0.2      0.0      0.4      if user is None:
+    38       180          3.5      0.0      7.2          user = g.get("current_user")
+    39       180          0.1      0.0      0.3      if service is None:
+    40       180          6.9      0.0     14.3          service = request.blueprint if request else None
+    41       180          0.1      0.0      0.3      try:
+    42       180          5.8      0.0     11.9          db = get_db()
+    43       360         18.7      0.1     38.6          db.execute(
+    44       180          0.2      0.0      0.4              "INSERT INTO logs (user_id, username, action, description, timestamp, severity_level, related_service)"
+    45                                                       " VALUES (?, ?, ?, ?, ?, ?, ?)",
+    46       180          0.1      0.0      0.3              (
+    47       180          0.3      0.0      0.6                  user.get("user_id") if user else None,
+    48       180          0.2      0.0      0.5                  user.get("username") if user else None,
+    49       180          0.1      0.0      0.3                  action,
+    50       180          0.2      0.0      0.4                  description,
+    51       180          7.0      0.0     14.5                  utc_now(),
+    52       180          0.1      0.0      0.3                  severity,
+    53       180          0.1      0.0      0.3                  service,
+    54                                                       ),
+    55                                                   )
+    56       180          0.2      0.0      0.4          if commit:
+    57                                                       db.commit()
+    58       180          4.5      0.0      9.2          g.audit_logged = True
+    59                                               except Exception:  # Logging must never break the request itself.
+    60                                                   from flask import current_app
+    61                                                   current_app.logger.exception("Could not write audit log '%s'", action)
+
+Total time: 0.201748 s
+File: /app/database.py
+Function: get_db at line 16
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+    16                                           def get_db():
+    17                                               """Return the database connection for the current request (opened on first use).
+    18                                           
+    19                                               :return: Connection whose rows behave like dicts (``sqlite3.Row``)
+    20                                               :rtype: sqlite3.Connection
+    21                                               """
+    22      3040         49.5      0.0     24.5      if "db" not in g:
+    23                                                   # timeout: when another service (container) is writing, wait for its lock
+    24                                                   # instead of failing at once; after the timeout the request gets a 503.
+    25      1300         92.5      0.1     45.9          db = sqlite3.connect(current_app.config["DATABASE"],
+    26       650          4.9      0.0      2.4                               timeout=current_app.config.get("DATABASE_TIMEOUT", 5))
+    27       650          1.0      0.0      0.5          db.row_factory = sqlite3.Row
+    28       650         13.1      0.0      6.5          db.execute("PRAGMA foreign_keys = ON")
+    29       650          8.8      0.0      4.4          g.db = db
+    30      3040         31.9      0.0     15.8      return g.db
+

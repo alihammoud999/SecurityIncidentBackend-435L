@@ -1,0 +1,17 @@
+Service: notifications | phase: after | seeded records: 2000 | 2026-12-04 18:53:48
+$ pytest tests -q -p no:cacheprovider --cov=services.notifications --cov-config=.coveragerc --cov-report=term-missing
+........................................................................ [ 87%]
+.........s                                                               [100%]
+=============================== tests coverage ================================
+______________ coverage: platform win32, python 3.12.10-final-0 _______________
+
+Name           Stmts   Miss  Cover   Missing
+--------------------------------------------
+__init__.py        0      0   100%
+models.py         16      1    94%   27
+providers.py     101      0   100%
+routes.py        137      0   100%
+run.py            42      3    93%   20, 73, 80
+--------------------------------------------
+TOTAL            296      4    99%
+81 passed, 1 skipped in 3.55s

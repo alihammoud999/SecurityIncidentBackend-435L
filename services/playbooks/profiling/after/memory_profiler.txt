@@ -1,0 +1,34 @@
+Service: playbooks | phase: after | seeded records: 2000 | 2026-12-04 18:55:24
+Workload: 830 requests
+Memory at start: 45.0 MiB | peak: 46.4 MiB | growth: 1.4 MiB | samples: 48
+
+Filename: C:\Users\tahar\Documents\SecurityIncidentBackend-435L\services\playbooks\profiling\workload.py
+
+Line #    Mem usage    Increment  Occurrences   Line Contents
+=============================================================
+    85    46.45 MiB    46.45 MiB           1   def run(app, headers):
+    86                                             """Call the real routes a fixed number of times."""
+    87    46.45 MiB     0.00 MiB           1       rng = random.Random(7)
+    88    46.45 MiB     0.00 MiB           1       client = app.test_client()
+    89    46.56 MiB     0.00 MiB         101       for n in range(NEW_PLAYBOOKS):
+    90    46.56 MiB     0.11 MiB         300           check(client.post("/playbooks", headers=headers, json={
+    91    46.56 MiB     0.00 MiB         100               "playbook_name": f"Workload playbook {n}", "description": "Created by the workload",
+    92    46.56 MiB     0.00 MiB         100               "incident_category": rng.choice(IncidentCategory.ALL), "severity_level": rng.choice(Severity.ALL),
+    93    46.56 MiB     0.00 MiB         200               "actions": ["Contain", "Eradicate", "Recover"]}), 201)
+    94    46.57 MiB     0.00 MiB         301       for n in range(READS):
+    95    46.57 MiB     0.02 MiB         300           check(client.get(f"/playbooks/{rng.randint(1, SEED_PLAYBOOKS)}", headers=headers), 200)
+    96                                             # Step 1 of playbooks 1..100 goes Pending -> In Progress -> Completed (200 updates).
+    97    46.58 MiB     0.00 MiB         101       for playbook_id in range(1, STATUS_UPDATES // 2 + 1):
+    98    46.58 MiB     0.00 MiB         100           action_id = (playbook_id - 1) * STEPS_PER_PLAYBOOK + 1
+    99    46.58 MiB     0.00 MiB         300           for status in ("In Progress", "Completed"):
+   100    46.58 MiB     0.00 MiB         200               check(client.put(f"/actions/{action_id}/status", headers=headers, json={"status": status}), 200)
+   101    46.73 MiB     0.00 MiB         201       for n in range(RECOMMENDATIONS):
+   102    46.73 MiB     0.15 MiB         800           check(client.get(f"/playbooks/recommendations?incident_category={rng.choice(IncidentCategory.ALL)}"
+   103    46.73 MiB     0.00 MiB         600                            f"&severity_level={rng.choice(Severity.ALL)}", headers=headers), 200)
+   104    46.89 MiB     0.00 MiB          21       for n in range(LISTS):
+   105    46.89 MiB     0.16 MiB          20           check(client.get("/playbooks", headers=headers), 200)
+   106    46.90 MiB     0.00 MiB          11       for n in range(SCANS):
+   107    46.90 MiB     0.01 MiB          10           check(client.post("/playbooks/workflow-alerts", headers=headers, json={"stale_after_minutes": 0}), 200)
+   108    46.90 MiB     0.00 MiB           1       return NEW_PLAYBOOKS + READS + STATUS_UPDATES + RECOMMENDATIONS + LISTS + SCANS
+
+

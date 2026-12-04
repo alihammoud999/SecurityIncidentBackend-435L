@@ -1,0 +1,153 @@
+Service: playbooks | phase: before | seeded records: 2000 | 2026-12-04 18:46:23 | 830 requests in 5.586 s (with line tracing)
+Timer unit: 0.001 s
+
+Total time: 1.33889 s
+File: C:\Users\tahar\Documents\SecurityIncidentBackend-435L\services\playbooks\routes.py
+Function: create_playbook at line 103
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   103                                           @bp.route("/playbooks", methods=["POST"])
+   104                                           @author("Taha Ramadan")
+   105                                           @require_roles(Role.ADMIN)
+   106                                           def create_playbook():
+   107                                               """Create Response Playbook.
+   108                                           
+   109                                               Request body: ``playbook_name, description, incident_category, severity_level`` and
+   110                                               optionally ``actions`` (a list of action descriptions, stored as steps 1, 2, 3, ...).
+   111                                               ``created_by`` is the logged-in administrator.
+   112                                               Responses: ``201`` created, ``400`` validation error, ``403`` not admin, ``409`` name already used.
+   113                                               """
+   114       100         13.3      0.1      1.0      data = get_json_body()
+   115       100          0.0      0.0      0.0      fields = ("playbook_name", "description", "incident_category", "severity_level")
+   116       100          0.7      0.0      0.1      reject_unknown_fields(data, fields + ("actions",))
+   117       100          0.6      0.0      0.0      require_fields(data, fields)
+   118                                           
+   119       100          0.5      0.0      0.0      name = clean_string(data["playbook_name"], "playbook_name", max_length=150)
+   120       100          0.2      0.0      0.0      description = clean_string(data["description"], "description", max_length=2000)
+   121       100          0.2      0.0      0.0      category = clean_string(data["incident_category"], "incident_category", max_length=100)
+   122       100          0.2      0.0      0.0      severity = validate_choice(data["severity_level"], "severity_level", Severity.ALL)
+   123       100          1.3      0.0      0.1      initial_actions = validate_initial_actions(data["actions"]) if "actions" in data else []
+   124                                           
+   125       100         15.1      0.2      1.1      if playbooks.find_by_name(name):
+   126                                                   raise Conflict(f"A playbook named '{name}' already exists")
+   127                                           
+   128       200        175.2      0.9     13.1      playbook = playbooks.insert({
+   129       100          0.0      0.0      0.0          "playbook_name": name,
+   130       100          0.0      0.0      0.0          "description": description,
+   131       100          0.0      0.0      0.0          "incident_category": category,
+   132       100          0.0      0.0      0.0          "severity_level": severity,
+   133       100          0.7      0.0      0.1          "created_by": current_user()["user_id"],
+   134       100          2.1      0.0      0.2          "creation_date": utc_now(),
+   135                                               })
+   136       400          0.6      0.0      0.0      for step_number, action_description in enumerate(initial_actions, start=1):
+   137       600        492.0      0.8     36.7          action = actions.insert({
+   138       300          0.2      0.0      0.0              "playbook_id": playbook["playbook_id"],
+   139       300          0.1      0.0      0.0              "action_description": action_description,
+   140       300          0.1      0.0      0.0              "step_number": step_number,
+   141       300          0.1      0.0      0.0              "status": ActionStatus.PENDING,
+   142                                                   })
+   143       300        450.7      1.5     33.7          workflow_alerts.record_status(action, current_user()["user_id"])
+   144       200        155.3      0.8     11.6      log_event("PLAYBOOK_CREATED", f"Playbook '{name}' ({category}, {severity}) created with "
+   145       100          0.1      0.0      0.0                                    f"{len(initial_actions)} action(s)")
+   146       100         29.5      0.3      2.2      return success(with_actions(playbook), "Playbook created successfully", 201)
+
+Total time: 1.02828 s
+File: C:\Users\tahar\Documents\SecurityIncidentBackend-435L\services\playbooks\routes.py
+Function: update_action_status at line 210
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   210                                           @bp.route("/actions/<int:action_id>/status", methods=["PUT"])
+   211                                           @author("Taha Ramadan")
+   212                                           @require_roles(Role.ADMIN, Role.ANALYST)
+   213                                           def update_action_status(action_id):
+   214                                               """Update Response Action Status.
+   215                                           
+   216                                               Request body (any of): ``status, assigned_user_id, completion_date``.
+   217                                               ``status`` may only move to the next step: Pending -> In Progress -> Completed.
+   218                                               A step can only start when all earlier steps are Completed. Starting an unassigned
+   219                                               action assigns it to the current user. ``completion_date`` defaults to now when the
+   220                                               action is Completed and is only accepted for Completed actions. Completed actions are locked.
+   221                                               Responses: ``200`` updated, ``400`` validation / workflow error, ``403`` action assigned to
+   222                                               someone else, ``404`` action or user not found.
+   223                                               """
+   224       200         17.0      0.1      1.7      action = actions.find_by_id(action_id)
+   225       200          0.1      0.0      0.0      if action is None:
+   226                                                   raise NotFound(f"Response action with id {action_id} not found")
+   227       200          1.4      0.0      0.1      user = current_user()
+   228       200          0.1      0.0      0.0      if user["role"] == Role.ANALYST and action["assigned_user_id"] not in (None, user["user_id"]):
+   229                                                   deny("This response action is assigned to another user")
+   230       200          0.1      0.0      0.0      if action["status"] == ActionStatus.COMPLETED:
+   231                                                   raise ValidationError(f"Action {action_id} is already Completed and can no longer be changed")
+   232                                           
+   233       200         23.8      0.1      2.3      data = get_json_body()
+   234       200          1.1      0.0      0.1      reject_unknown_fields(data, ("status", "assigned_user_id", "completion_date"))
+   235                                           
+   236       200          0.1      0.0      0.0      changes = {}
+   237       200          0.1      0.0      0.0      if "assigned_user_id" in data:
+   238                                                   changes["assigned_user_id"] = validate_assignee(data["assigned_user_id"])
+   239       200          0.1      0.0      0.0      if "status" in data:
+   240       200          1.1      0.0      0.1          changes["status"] = validate_transition(action["status"], data["status"], ActionStatus.LIFECYCLE)
+   241       200          0.1      0.0      0.0          if changes["status"] == ActionStatus.IN_PROGRESS:
+   242       100         10.0      0.1      1.0              waiting = actions.unfinished_before(action["playbook_id"], action["step_number"])
+   243       100          0.0      0.0      0.0              if waiting:
+   244                                                           steps = ", ".join(str(step["step_number"]) for step in waiting)
+   245                                                           raise ValidationError(f"Step {action['step_number']} cannot start before step(s) {steps} "
+   246                                                                                 "are Completed")
+   247       100          0.0      0.0      0.0              if not action["assigned_user_id"]:
+   248       100          0.1      0.0      0.0                  changes.setdefault("assigned_user_id", user["user_id"])
+   249       200          0.1      0.0      0.0      if "completion_date" in data:
+   250                                                   changes["completion_date"] = validate_date(data["completion_date"], "completion_date")
+   251                                           
+   252       200          0.1      0.0      0.0      new_status = changes.get("status", action["status"])
+   253       200          0.0      0.0      0.0      if "completion_date" in changes and new_status != ActionStatus.COMPLETED:
+   254                                                   raise ValidationError("completion_date can only be set when the action is Completed")
+   255       200          0.1      0.0      0.0      if new_status == ActionStatus.COMPLETED:
+   256       100          1.9      0.0      0.2          changes.setdefault("completion_date", utc_now())
+   257                                           
+   258       200        336.1      1.7     32.7      updated = actions.update(action_id, changes)
+   259       200          0.2      0.0      0.0      if updated["status"] != action["status"]:
+   260       200        313.6      1.6     30.5          workflow_alerts.record_status(updated, user["user_id"])
+   261       200          0.7      0.0      0.1      description = f"Action {action_id} (step {action['step_number']} of playbook {action['playbook_id']})"
+   262       200          0.2      0.0      0.0      if "status" in changes:
+   263       200          0.3      0.0      0.0          description += f" moved from '{action['status']}' to '{updated['status']}'"
+   264       200          0.2      0.0      0.0      if updated["assigned_user_id"] != action["assigned_user_id"]:
+   265       100          0.1      0.0      0.0          description += f", assigned to user {updated['assigned_user_id']}"
+   266       200        297.7      1.5     28.9      log_event("RESPONSE_ACTION_UPDATED", description)
+   267       200         21.9      0.1      2.1      return success(updated, f"Step {updated['step_number']} is now {updated['status']}")
+
+Total time: 0.0363654 s
+File: C:\Users\tahar\Documents\SecurityIncidentBackend-435L\services\playbooks\workflow_alerts.py
+Function: find_stalled_actions at line 76
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+    76                                           def find_stalled_actions(stale_after_minutes, now=None):
+    77                                               """Return the unfinished steps of started playbooks that have kept their status too long.
+    78                                           
+    79                                               Each result has the action columns plus ``playbook_name``, ``severity_level``,
+    80                                               ``created_by``, ``status_since`` and ``minutes_in_status``.
+    81                                               """
+    82        10          0.1      0.0      0.2      ensure_tables()
+    83        10          0.0      0.0      0.1      now = now or datetime.now(timezone.utc)
+    84        30          1.7      0.1      4.8      rows = get_db().execute(
+    85        10          0.0      0.0      0.0          "SELECT a.*, p.playbook_name, p.severity_level, p.created_by,"
+    86                                                   " COALESCE((SELECT h.changed_at FROM action_status_history h WHERE h.action_id = a.action_id"
+    87                                                   "           ORDER BY h.history_id DESC LIMIT 1), p.creation_date) AS status_since"
+    88                                                   " FROM response_actions a JOIN playbooks p ON p.playbook_id = a.playbook_id"
+    89                                                   " WHERE a.status != ?"
+    90                                                   "   AND EXISTS (SELECT 1 FROM response_actions s WHERE s.playbook_id = a.playbook_id AND s.status != ?)"
+    91                                                   " ORDER BY a.playbook_id, a.step_number",
+    92        10          0.0      0.0      0.0          (ActionStatus.COMPLETED, ActionStatus.PENDING),
+    93        10         22.5      2.2     61.8      ).fetchall()
+    94                                           
+    95        10          0.0      0.0      0.0      stalled = []
+    96      3010          0.7      0.0      1.9      for row in rows:
+    97      3000          4.4      0.0     12.2          action = dict(row)
+    98      3000          3.6      0.0     10.0          minutes = (now - _parse(action["status_since"])).total_seconds() / 60
+    99      3000          0.8      0.0      2.1          if minutes >= stale_after_minutes:
+   100      3000          1.8      0.0      5.0              action["minutes_in_status"] = round(minutes, 1)
+   101      3000          0.7      0.0      1.8              stalled.append(action)
+   102        10          0.0      0.0      0.0      return stalled
+

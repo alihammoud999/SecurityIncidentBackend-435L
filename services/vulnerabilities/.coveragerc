@@ -1,0 +1,6 @@
+# Coverage settings for this service: measure the service code, not the tests or build files.
+[run]
+omit =
+    */tests/*
+    */profiling/*
+    */build.py

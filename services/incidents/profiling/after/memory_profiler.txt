@@ -1,0 +1,30 @@
+Process memory during the Incidents workload (after), sampled every 10 ms
+  start:    48.24 MiB
+  peak:     57.48 MiB  (+9.24 MiB)
+  end:      52.26 MiB  (+4.02 MiB)
+  samples: 795
+
+Line-by-line memory of GET /incidents with about 5000 incidents (3 calls)
+Filename: /app/services/incidents/routes.py
+
+Line #    Mem usage    Increment  Occurrences   Line Contents
+=============================================================
+   129    53.97 MiB    48.82 MiB           3   @bp.route("/incidents", methods=["GET"])
+   130                                         @author("Ali Hammoud")
+   131                                         @require_roles(Role.ADMIN, Role.AUDITOR)
+   132                                         def get_all_incidents():
+   133                                             """Retrieve All Incidents, with status, reporter, assigned analyst and affected asset."""
+   134    53.97 MiB   158.55 MiB           3       all_incidents = incidents.find_all_with_names()
+   135    55.77 MiB     5.28 MiB           3       return success(all_incidents, f"{len(all_incidents)} incident(s) found")
+
+
+Filename: /app/services/incidents/models.py
+
+Line #    Mem usage    Increment  Occurrences   Line Contents
+=============================================================
+    29    53.97 MiB   158.55 MiB           3       def find_all_with_names(self):
+    30                                                 """Return every incident with reporter, analyst and asset names."""
+    31    53.97 MiB    -1.68 MiB           3           rows = self.db.execute(INCIDENTS_WITH_NAMES + " ORDER BY i.incident_id").fetchall()
+    32    53.97 MiB -8464.37 MiB       15153           return [dict(row) for row in rows]
+
+

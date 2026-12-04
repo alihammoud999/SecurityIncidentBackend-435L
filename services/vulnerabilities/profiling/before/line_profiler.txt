@@ -1,0 +1,98 @@
+Service: vulnerabilities | phase: before | seeded records: 2000 | 2026-12-04 18:40:52 | 1020 requests in 4.777 s (with line tracing)
+Timer unit: 0.001 s
+
+Total time: 1.26522 s
+File: C:\Users\tahar\Documents\SecurityIncidentBackend-435L\services\vulnerabilities\routes.py
+Function: add_vulnerability at line 114
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   114                                           @bp.route("/vulnerabilities", methods=["POST"])
+   115                                           @author("Taha Ramadan")
+   116                                           @require_roles(Role.ADMIN)
+   117                                           def add_vulnerability():
+   118                                               """Add New Vulnerability.
+   119                                           
+   120                                               Request body: ``title, description, cve_identifier, cvss_score, severity_level,
+   121                                               affected_asset_id, discovery_source``. New vulnerabilities always start as ``Open``.
+   122                                               Responses: ``201`` created, ``400`` validation error, ``403`` not admin,
+   123                                               ``404`` asset not found, ``409`` CVE already recorded for this asset.
+   124                                               """
+   125       300         40.4      0.1      3.2      data = get_json_body()
+   126       300          0.1      0.0      0.0      fields = ("title", "description", "cve_identifier", "cvss_score", "severity_level",
+   127                                                         "affected_asset_id", "discovery_source")
+   128       300          2.2      0.0      0.2      reject_unknown_fields(data, fields)
+   129       300          2.3      0.0      0.2      require_fields(data, fields)
+   130                                           
+   131       300          1.4      0.0      0.1      title = clean_string(data["title"], "title", max_length=200)
+   132       300          0.8      0.0      0.1      description = clean_string(data["description"], "description", max_length=2000)
+   133       300          1.6      0.0      0.1      cve = validate_cve(data["cve_identifier"])
+   134       300          2.2      0.0      0.2      cvss = validate_cvss(data["cvss_score"])
+   135       300          0.5      0.0      0.0      severity = validate_choice(data["severity_level"], "severity_level", Severity.ALL)
+   136       300          1.4      0.0      0.1      check_severity_matches_cvss(severity, cvss)
+   137       300          0.7      0.0      0.1      asset_id = validate_positive_int(data["affected_asset_id"], "affected_asset_id")
+   138       300          0.7      0.0      0.1      source = clean_string(data["discovery_source"], "discovery_source", max_length=100)
+   139                                           
+   140       300         33.4      0.1      2.6      asset = assets.find_by_id(asset_id)
+   141       300          0.1      0.0      0.0      if asset is None:
+   142                                                   raise NotFound(f"Asset with id {asset_id} not found")
+   143       300        120.4      0.4      9.5      if vulnerabilities.find_one_where(cve_identifier=cve, affected_asset_id=asset_id):
+   144                                                   raise Conflict(f"{cve} is already recorded for asset {asset_id}")
+   145                                           
+   146       600        545.9      0.9     43.1      vulnerability = vulnerabilities.insert({
+   147       300          0.1      0.0      0.0          "title": title,
+   148       300          0.1      0.0      0.0          "description": description,
+   149       300          0.1      0.0      0.0          "cve_identifier": cve,
+   150       300          0.1      0.0      0.0          "cvss_score": cvss,
+   151       300          0.1      0.0      0.0          "severity_level": severity,
+   152       300          0.1      0.0      0.0          "affected_asset_id": asset_id,
+   153       300          0.1      0.0      0.0          "discovery_source": source,
+   154       300          0.1      0.0      0.0          "status": VulnerabilityStatus.OPEN,
+   155       300          6.8      0.0      0.5          "creation_date": utc_now(),
+   156                                               })
+   157       600        466.6      0.8     36.9      log_event("VULNERABILITY_CREATED", f"{cve} ({severity}, CVSS {cvss}) added on asset {asset_id}",
+   158       300          0.2      0.0      0.0                severity=LogSeverity.WARNING if severity == Severity.CRITICAL else LogSeverity.INFO)
+   159       300          0.1      0.0      0.0      message = "Vulnerability created successfully"
+   160       300          1.1      0.0      0.1      alert = send_vulnerability_alert(vulnerability, asset)
+   161       300          0.1      0.0      0.0      if alert:
+   162                                                   message += (f". Vulnerability Alert (notification {alert['notification_id']}) "
+   163                                                               f"sent to the asset owner (user {alert['user_id']})")
+   164       300         35.4      0.1      2.8      return success(vulnerability, message, 201)
+
+Total time: 0.264096 s
+File: C:\Users\tahar\Documents\SecurityIncidentBackend-435L\services\vulnerabilities\routes.py
+Function: search_vulnerabilities at line 233
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   233                                           @bp.route("/vulnerabilities/search", methods=["GET"])
+   234                                           @author("Taha Ramadan")
+   235                                           @require_roles(Role.ADMIN, Role.ANALYST, Role.AUDITOR)
+   236                                           def search_vulnerabilities():
+   237                                               """Search Vulnerabilities.
+   238                                           
+   239                                               Query parameters (combine any, all must match): ``cve_identifier`` (partial, e.g. ``CVE-2024``),
+   240                                               ``severity_level``, ``affected_asset_id``, ``status``, ``title`` (partial).
+   241                                               Example: ``/vulnerabilities/search?severity_level=Critical&status=Open``.
+   242                                               Responses: ``200`` with the matching list (may be empty), ``400`` invalid filter.
+   243                                               """
+   244       300         14.7      0.0      5.6      reject_unknown_fields(request.args, SEARCH_FILTERS)
+   245       300          0.1      0.0      0.0      exact, partial = {}, {}
+   246       300          2.0      0.0      0.7      if "cve_identifier" in request.args:
+   247       162          0.7      0.0      0.3          partial["cve_identifier"] = clean_string(request.args["cve_identifier"], "cve_identifier",
+   248       108          0.0      0.0      0.0                                                   max_length=30).upper()
+   249       300          1.5      0.0      0.6      if "title" in request.args:
+   250                                                   partial["title"] = clean_string(request.args["title"], "title", max_length=200)
+   251       300          1.4      0.0      0.5      if "severity_level" in request.args:
+   252        90          0.8      0.0      0.3          exact["severity_level"] = validate_choice(request.args["severity_level"], "severity_level", Severity.ALL)
+   253       300          1.5      0.0      0.6      if "status" in request.args:
+   254       164          1.2      0.0      0.5          exact["status"] = validate_choice(request.args["status"], "status", VulnerabilityStatus.LIFECYCLE)
+   255       300          1.4      0.0      0.5      if "affected_asset_id" in request.args:
+   256       156          1.0      0.0      0.4          asset_id = request.args["affected_asset_id"]
+   257       156          0.2      0.0      0.1          if not asset_id.isdigit() or int(asset_id) == 0:
+   258                                                       raise ValidationError("'affected_asset_id' must be a positive integer")
+   259       156          0.1      0.0      0.0          exact["affected_asset_id"] = int(asset_id)
+   260                                           
+   261       300        185.4      0.6     70.2      results = vulnerabilities.search(exact=exact, partial=partial)
+   262       300         51.9      0.2     19.7      return success(results, f"{len(results)} vulnerability(ies) found")
+
