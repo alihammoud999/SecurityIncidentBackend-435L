@@ -30,7 +30,9 @@ COPY services/__init__.py services/
 # seed.py (flask seed-db) uses the users model.
 COPY services/users/__init__.py services/users/models.py services/users/
 COPY services/threats/__init__.py services/threats/models.py services/threats/routes.py \
-     services/threats/signature.py services/threats/run.py services/threats/
+     services/threats/signature.py services/threats/feed.py services/threats/run.py services/threats/
+# Mock threat-intelligence feeds (enhancement: external feed import).
+COPY services/threats/feeds/ services/threats/feeds/
 
 # Run as a normal user. /data is where the shared database volume is mounted.
 RUN useradd --create-home --uid 1000 appuser \

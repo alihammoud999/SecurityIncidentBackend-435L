@@ -1,0 +1,20 @@
+{
+  "provider": "MockIntel Community Feed",
+  "generated_at": "2026-12-04T06:00:00Z",
+  "description": "Mock export in the format of a commercial threat-intelligence provider (Sprint 2 enhancement demo).",
+  "indicators": [
+    {"type": "ipv4", "value": "185.220.101.45", "confidence": 92, "description": "Tor exit node used in SSH brute-force campaigns", "tags": ["tor", "bruteforce"]},
+    {"type": "ipv4", "value": "45.155.205.233", "confidence": 81, "description": "Scanner probing exposed RDP services", "tags": ["scanner", "rdp"]},
+    {"type": "ipv6", "value": "2001:0DB8:0000:0000:0000:0000:0000:0BAD", "confidence": 55, "description": "Botnet node seen in DDoS traffic"},
+    {"type": "domain", "value": "Secure-Login-Portal.net", "confidence": 97, "description": "Credential phishing page imitating a webmail login", "tags": ["phishing"]},
+    {"type": "domain", "value": "update-flashplayer.info", "confidence": 74, "description": "Fake software update delivering a loader"},
+    {"type": "hostname", "value": "cdn.malicious-tracker.biz", "confidence": 38, "description": "Low-confidence tracking domain"},
+    {"type": "sha256", "value": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855", "confidence": 66, "description": "Dropper sample hash", "tags": ["dropper"]},
+    {"type": "md5", "value": "44d88612fea8a8f36de82e1278abb02f", "confidence": 99, "severity": "Medium", "description": "EICAR test file (provider overrides the severity)"},
+    {"type": "malware", "value": "Trojan.Emotet.Gen", "confidence": 90, "description": "Emotet banking trojan family signature", "tags": ["emotet", "banking"]},
+    {"type": "domain", "value": "secure-login-portal.net", "confidence": 97, "description": "Same phishing domain listed twice by the provider"},
+    {"type": "ipv4", "value": "999.10.10.10", "confidence": 80, "description": "Broken entry: not a valid IP address"},
+    {"type": "url", "value": "http://evil.example/payload.exe", "confidence": 70, "description": "Unsupported indicator type"},
+    {"type": "sha1", "value": "da39a3ee5e6b4b0d3255bfef95601890afd80709", "confidence": 140, "description": "Broken entry: confidence out of range"}
+  ]
+}
