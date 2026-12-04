@@ -2,8 +2,8 @@ line_profiler on the threats workload (before); times in milliseconds
 
 Timer unit: 0.001 s
 
-Total time: 0.224754 s
-File: C:\Users\zarzo\OneDrive\Documents\SecurityIncidentBackend-435L\services\threats\routes.py
+Total time: 0.434606 s
+File: C:\Users\zarzo\AppData\Local\Temp\claude\s\185901343237\scratchpad\before-8e70d02\services\threats\routes.py
 Function: get_all_threats at line 91
 
 Line #      Hits         Time  Per Hit   % Time  Line Contents
@@ -16,11 +16,11 @@ Line #      Hits         Time  Per Hit   % Time  Line Contents
     96                                           
     97                                               Returns a list of threat records (type, value, description, severity, source, date added).
     98                                               """
-    99        30        151.6      5.1     67.4      all_threats = threats.find_all()
-   100        30         73.2      2.4     32.6      return success(all_threats, f"{len(all_threats)} threat indicator(s) found")
+    99        30        296.9      9.9     68.3      all_threats = threats.find_all()
+   100        30        137.7      4.6     31.7      return success(all_threats, f"{len(all_threats)} threat indicator(s) found")
 
-Total time: 0.603486 s
-File: C:\Users\zarzo\OneDrive\Documents\SecurityIncidentBackend-435L\services\threats\routes.py
+Total time: 0.687595 s
+File: C:\Users\zarzo\AppData\Local\Temp\claude\s\185901343237\scratchpad\before-8e70d02\services\threats\routes.py
 Function: search_threats at line 116
 
 Line #      Hits         Time  Per Hit   % Time  Line Contents
@@ -37,22 +37,22 @@ Line #      Hits         Time  Per Hit   % Time  Line Contents
    125                                               Example: ``/threats/search?threat_type=Domain&severity_level=Critical``.
    126                                               Responses: ``200`` matching records (empty list if none), ``400`` unknown or invalid parameter.
    127                                               """
-   128       200         20.9      0.1      3.5      reject_unknown_fields(request.args, SEARCH_PARAMETERS)
+   128       200         24.3      0.1      3.5      reject_unknown_fields(request.args, SEARCH_PARAMETERS)
    129       200          0.1      0.0      0.0      exact, partial = {}, {}
-   130       200          2.9      0.0      0.5      if "threat_type" in request.args:
-   131        80          1.6      0.0      0.3          exact["threat_type"] = validate_choice(request.args["threat_type"], "threat_type", ThreatType.ALL)
-   132       200          2.2      0.0      0.4      if "severity_level" in request.args:
-   133        80          1.4      0.0      0.2          exact["severity_level"] = validate_choice(request.args["severity_level"], "severity_level", Severity.ALL)
-   134       600          0.4      0.0      0.1      for field in ("threat_value", "source"):
-   135       400          4.2      0.0      0.7          if field in request.args:
-   136        80          1.9      0.0      0.3              partial[field] = clean_string(request.args[field], field)
+   130       200          3.5      0.0      0.5      if "threat_type" in request.args:
+   131        80          1.8      0.0      0.3          exact["threat_type"] = validate_choice(request.args["threat_type"], "threat_type", ThreatType.ALL)
+   132       200          2.7      0.0      0.4      if "severity_level" in request.args:
+   133        80          1.8      0.0      0.3          exact["severity_level"] = validate_choice(request.args["severity_level"], "severity_level", Severity.ALL)
+   134       600          0.5      0.0      0.1      for field in ("threat_value", "source"):
+   135       400          5.1      0.0      0.7          if field in request.args:
+   136        80          2.3      0.0      0.3              partial[field] = clean_string(request.args[field], field)
    137                                           
-   138       200        406.6      2.0     67.4      results = threats.search(exact=exact, partial=partial)
+   138       200        454.8      2.3     66.1      results = threats.search(exact=exact, partial=partial)
    139       200          0.6      0.0      0.1      message = f"{len(results)} threat indicator(s) matched" if results else "No threat indicators matched the search"
-   140       200        160.8      0.8     26.6      return success(results, message)
+   140       200        190.1      1.0     27.6      return success(results, message)
 
-Total time: 0.0916373 s
-File: C:\Users\zarzo\OneDrive\Documents\SecurityIncidentBackend-435L\services\threats\routes.py
+Total time: 0.134407 s
+File: C:\Users\zarzo\AppData\Local\Temp\claude\s\185901343237\scratchpad\before-8e70d02\services\threats\routes.py
 Function: get_threat at line 103
 
 Line #      Hits         Time  Per Hit   % Time  Line Contents
@@ -65,10 +65,10 @@ Line #      Hits         Time  Per Hit   % Time  Line Contents
    108                                           
    109                                               Responses: ``200`` the threat record, ``404`` no threat with this id.
    110                                               """
-   111       400         91.6      0.2    100.0      return success(_find_or_404(threat_id), "Threat indicator found")
+   111       400        134.4      0.3    100.0      return success(_find_or_404(threat_id), "Threat indicator found")
 
-Total time: 1.531 s
-File: C:\Users\zarzo\OneDrive\Documents\SecurityIncidentBackend-435L\services\threats\routes.py
+Total time: 0.680584 s
+File: C:\Users\zarzo\AppData\Local\Temp\claude\s\185901343237\scratchpad\before-8e70d02\services\threats\routes.py
 Function: add_threat at line 58
 
 Line #      Hits         Time  Per Hit   % Time  Line Contents
@@ -83,30 +83,30 @@ Line #      Hits         Time  Per Hit   % Time  Line Contents
     65                                               Responses: ``201`` created, ``400`` validation error, ``401``/``403`` not allowed,
     66                                               ``409`` an indicator with the same type and value already exists.
     67                                               """
-    68       150         34.3      0.2      2.2      data = get_json_body()
+    68       150         36.5      0.2      5.4      data = get_json_body()
     69       150          0.1      0.0      0.0      fields = ("threat_type", "threat_value", "description", "severity_level", "source")
-    70       150          1.6      0.0      0.1      reject_unknown_fields(data, fields)
-    71       150          1.6      0.0      0.1      require_fields(data, fields)
+    70       150          1.8      0.0      0.3      reject_unknown_fields(data, fields)
+    71       150          2.0      0.0      0.3      require_fields(data, fields)
     72                                           
-    73       150          0.6      0.0      0.0      threat_type = validate_choice(data["threat_type"], "threat_type", ThreatType.ALL)
-    74       150          2.8      0.0      0.2      threat_value = validate_threat_value(threat_type, data["threat_value"])
-    75       150          2.9      0.0      0.2      record = {"threat_type": threat_type, "threat_value": threat_value, **_clean_updatable_fields(data)}
+    73       150          0.6      0.0      0.1      threat_type = validate_choice(data["threat_type"], "threat_type", ThreatType.ALL)
+    74       150          3.1      0.0      0.5      threat_value = validate_threat_value(threat_type, data["threat_value"])
+    75       150          3.4      0.0      0.5      record = {"threat_type": threat_type, "threat_value": threat_value, **_clean_updatable_fields(data)}
     76                                           
-    77       150         22.1      0.1      1.4      existing = threats.find_duplicate(threat_type, threat_value)
+    77       150         26.2      0.2      3.8      existing = threats.find_duplicate(threat_type, threat_value)
     78       150          0.1      0.0      0.0      if existing:
     79                                                   raise Conflict(f"Threat indicator '{threat_value}' of type '{threat_type}' already exists "
     80                                                                  f"(threat_id {existing['threat_id']})")
     81       150          0.1      0.0      0.0      try:
-    82       150       1063.5      7.1     69.5          threat = threats.insert({**record, "date_added": utc_now()})
+    82       150        418.5      2.8     61.5          threat = threats.insert({**record, "date_added": utc_now()})
     83                                               except sqlite3.IntegrityError:  # Same indicator inserted concurrently.
     84                                                   raise Conflict(f"Threat indicator '{threat_value}' of type '{threat_type}' already exists")
     85                                           
-    86       300        370.8      1.2     24.2      log_event("THREAT_ADDED", f"Threat #{threat['threat_id']} added: {threat_type} '{threat_value}' "
+    86       300        157.6      0.5     23.2      log_event("THREAT_ADDED", f"Threat #{threat['threat_id']} added: {threat_type} '{threat_value}' "
     87       150          0.1      0.0      0.0                                f"(severity {threat['severity_level']})")
-    88       150         30.3      0.2      2.0      return success(threat, "Threat indicator added successfully", 201)
+    88       150         30.4      0.2      4.5      return success(threat, "Threat indicator added successfully", 201)
 
-Total time: 1.30007 s
-File: C:\Users\zarzo\OneDrive\Documents\SecurityIncidentBackend-435L\services\threats\routes.py
+Total time: 0.615478 s
+File: C:\Users\zarzo\AppData\Local\Temp\claude\s\185901343237\scratchpad\before-8e70d02\services\threats\routes.py
 Function: update_threat at line 143
 
 Line #      Hits         Time  Per Hit   % Time  Line Contents
@@ -121,22 +121,22 @@ Line #      Hits         Time  Per Hit   % Time  Line Contents
    150                                               ``threat_type`` and ``threat_value`` identify the indicator and cannot be changed.
    151                                               Responses: ``200`` updated, ``400`` validation error, ``403`` not allowed, ``404`` not found.
    152                                               """
-   153       150         33.7      0.2      2.6      data = get_json_body()
-   154       150         17.0      0.1      1.3      threat = _find_or_404(threat_id)
+   153       150         35.6      0.2      5.8      data = get_json_body()
+   154       150         20.4      0.1      3.3      threat = _find_or_404(threat_id)
    155       150          0.2      0.0      0.0      if "threat_type" in data or "threat_value" in data:
    156                                                   raise ValidationError("'threat_type' and 'threat_value' cannot be changed; "
    157                                                                         "delete the indicator and add a new one instead")
-   158       150          1.5      0.0      0.1      reject_unknown_fields(data, UPDATABLE_FIELDS)
+   158       150          1.6      0.0      0.3      reject_unknown_fields(data, UPDATABLE_FIELDS)
    159                                           
-   160       150          1.4      0.0      0.1      changes = _clean_updatable_fields(data)
-   161       150        746.8      5.0     57.4      updated = threats.update(threat_id, changes)
-   162       150          0.5      0.0      0.0      changed = [field for field in changes if changes[field] != threat[field]]
-   163       300        468.6      1.6     36.0      log_event("THREAT_UPDATED", f"Threat #{threat_id} ({threat['threat_type']} '{threat['threat_value']}') "
+   160       150          1.5      0.0      0.2      changes = _clean_updatable_fields(data)
+   161       150        313.7      2.1     51.0      updated = threats.update(threat_id, changes)
+   162       150          0.4      0.0      0.1      changed = [field for field in changes if changes[field] != threat[field]]
+   163       300        211.1      0.7     34.3      log_event("THREAT_UPDATED", f"Threat #{threat_id} ({threat['threat_type']} '{threat['threat_value']}') "
    164       150          0.2      0.0      0.0                                  f"updated fields: {', '.join(changed) or 'none'}")
-   165       150         30.2      0.2      2.3      return success(updated, "Threat information updated successfully")
+   165       150         30.6      0.2      5.0      return success(updated, "Threat information updated successfully")
 
-Total time: 0.424442 s
-File: C:\Users\zarzo\OneDrive\Documents\SecurityIncidentBackend-435L\database.py
+Total time: 0.476272 s
+File: C:\Users\zarzo\AppData\Local\Temp\claude\s\185901343237\scratchpad\before-8e70d02\database.py
 Function: Repository.search at line 126
 
 Line #      Hits         Time  Per Hit   % Time  Line Contents
@@ -154,14 +154,14 @@ Line #      Hits         Time  Per Hit   % Time  Line Contents
    136                                                   :return: List of matching records
    137                                                   :rtype: list[dict]
    138                                                   """
-   139       350          0.4      0.0      0.1          exact = exact or {}
+   139       350          0.7      0.0      0.2          exact = exact or {}
    140       350          0.3      0.0      0.1          partial = partial or {}
-   141       350          4.0      0.0      0.9          self._check_columns(list(exact) + list(partial) + ([date_column] if date_column else []))
+   141       350          4.7      0.0      1.0          self._check_columns(list(exact) + list(partial) + ([date_column] if date_column else []))
    142                                           
-   143       350          0.2      0.0      0.1          conditions, params = [], []
-   144       810          0.8      0.0      0.2          for column, value in exact.items():
+   143       350          0.3      0.0      0.1          conditions, params = [], []
+   144       810          1.0      0.0      0.2          for column, value in exact.items():
    145       460          0.6      0.0      0.1              conditions.append(f"{column} = ?")
-   146       460          0.2      0.0      0.1              params.append(value)
+   146       460          0.3      0.0      0.1              params.append(value)
    147       430          0.4      0.0      0.1          for column, value in partial.items():
    148        80          0.1      0.0      0.0              conditions.append(f"{column} LIKE ? COLLATE NOCASE")
    149        80          0.1      0.0      0.0              params.append(f"%{value}%")
@@ -174,23 +174,23 @@ Line #      Hits         Time  Per Hit   % Time  Line Contents
    156                                           
    157       350          0.4      0.0      0.1          query = f"SELECT * FROM {self.table}"
    158       350          0.2      0.0      0.0          if conditions:
-   159       350          0.7      0.0      0.2              query += " WHERE " + " AND ".join(conditions)
+   159       350          0.8      0.0      0.2              query += " WHERE " + " AND ".join(conditions)
    160       350          0.4      0.0      0.1          query += f" ORDER BY {self.id_column}"
-   161       350        415.4      1.2     97.9          return [dict(row) for row in self.db.execute(query, params).fetchall()]
+   161       350        465.5      1.3     97.7          return [dict(row) for row in self.db.execute(query, params).fetchall()]
 
-Total time: 0.149328 s
-File: C:\Users\zarzo\OneDrive\Documents\SecurityIncidentBackend-435L\database.py
+Total time: 0.293171 s
+File: C:\Users\zarzo\AppData\Local\Temp\claude\s\185901343237\scratchpad\before-8e70d02\database.py
 Function: Repository.find_all at line 116
 
 Line #      Hits         Time  Per Hit   % Time  Line Contents
 ==============================================================
    116                                               def find_all(self):
    117                                                   """Return every record, ordered by id."""
-   118        30        102.1      3.4     68.4          rows = self.db.execute(f"SELECT * FROM {self.table} ORDER BY {self.id_column}").fetchall()
-   119        30         47.2      1.6     31.6          return [dict(row) for row in rows]
+   118        30        195.2      6.5     66.6          rows = self.db.execute(f"SELECT * FROM {self.table} ORDER BY {self.id_column}").fetchall()
+   119        30         98.0      3.3     33.4          return [dict(row) for row in rows]
 
-Total time: 2.5885 s
-File: C:\Users\zarzo\OneDrive\Documents\SecurityIncidentBackend-435L\common\auth.py
+Total time: 3.59724 s
+File: C:\Users\zarzo\AppData\Local\Temp\claude\s\185901343237\scratchpad\before-8e70d02\common\auth.py
 Function: authenticate at line 77
 
 Line #      Hits         Time  Per Hit   % Time  Line Contents
@@ -202,30 +202,30 @@ Line #      Hits         Time  Per Hit   % Time  Line Contents
     81                                               :rtype: dict
     82                                               :raises AuthenticationError: If the token is missing/invalid/expired or the account is not active
     83                                               """
-    84       940         11.3      0.0      0.4      if g.get("current_user"):
+    84       940         13.0      0.0      0.4      if g.get("current_user"):
     85                                                   return g.current_user
     86                                           
-    87       940         18.7      0.0      0.7      token = _read_bearer_token()
-    88       940          0.4      0.0      0.0      if token is None:
+    87       940         23.8      0.0      0.7      token = _read_bearer_token()
+    88       940          0.6      0.0      0.0      if token is None:
     89                                                   _reject_authentication("Missing authentication token. Log in and send 'Authorization: Bearer <token>'")
-    90       940          0.4      0.0      0.0      try:
-    91       940        484.0      0.5     18.7          payload = jwt.decode(token, current_app.config["SECRET_KEY"], algorithms=[TOKEN_ALGORITHM])
+    90       940          0.6      0.0      0.0      try:
+    91       940        612.2      0.7     17.0          payload = jwt.decode(token, current_app.config["SECRET_KEY"], algorithms=[TOKEN_ALGORITHM])
     92                                               except jwt.ExpiredSignatureError:
     93                                                   _reject_authentication("Authentication token has expired. Please log in again")
     94                                               except jwt.InvalidTokenError:
     95                                                   _reject_authentication("Invalid authentication token")
     96                                           
-    97      2820       2034.1      0.7     78.6      row = get_db().execute(
-    98       940          0.6      0.0      0.0          "SELECT user_id, full_name, username, email, department, role, account_status"
+    97      2820       2895.0      1.0     80.5      row = get_db().execute(
+    98       940          0.7      0.0      0.0          "SELECT user_id, full_name, username, email, department, role, account_status"
     99                                                   " FROM users WHERE user_id = ?",
-   100       940          1.8      0.0      0.1          (int(payload["sub"]),),
-   101       940         10.4      0.0      0.4      ).fetchone()
-   102       940          8.6      0.0      0.3      user = row_to_dict(row)
-   103       940          0.5      0.0      0.0      if user is None:
+   100       940          2.7      0.0      0.1          (int(payload["sub"]),),
+   101       940         14.4      0.0      0.4      ).fetchone()
+   102       940         11.3      0.0      0.3      user = row_to_dict(row)
+   103       940          0.6      0.0      0.0      if user is None:
    104                                                   _reject_authentication("User account no longer exists")
-   105       940          1.3      0.0      0.0      if user["account_status"] != AccountStatus.ACTIVE:
+   105       940          1.6      0.0      0.0      if user["account_status"] != AccountStatus.ACTIVE:
    106                                                   _reject_authentication(f"User account is {user['account_status'].lower()}", user)
    107                                           
-   108       940         14.8      0.0      0.6      g.current_user = user
-   109       940          1.5      0.0      0.1      return user
+   108       940         18.4      0.0      0.5      g.current_user = user
+   109       940          2.3      0.0      0.1      return user
 

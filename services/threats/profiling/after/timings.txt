@@ -1,10 +1,10 @@
 threats workload (after), best of 3 runs
 Windows 11, Python 3.12.10
 ----------------------------------------
-list_threats      30 calls      329.3 ms total    10.976 ms per call
-get_threat       400 calls     1234.5 ms total     3.086 ms per call
-search_threats   200 calls     1232.8 ms total     6.164 ms per call
-add_threat       150 calls     1939.4 ms total    12.929 ms per call
-update_threat    150 calls     1989.6 ms total    13.264 ms per call
-feed_dry_run      10 calls      165.9 ms total    16.588 ms per call
-TOTAL            940 calls     6891.4 ms total
+list_threats      30 calls      560.8 ms total    18.692 ms per call
+get_threat       400 calls     2113.6 ms total     5.284 ms per call
+search_threats   200 calls     1737.1 ms total     8.685 ms per call
+add_threat       150 calls     1553.9 ms total    10.359 ms per call
+update_threat    150 calls     1476.4 ms total     9.842 ms per call
+feed_dry_run      10 calls      132.2 ms total    13.221 ms per call
+TOTAL            940 calls     7573.9 ms total

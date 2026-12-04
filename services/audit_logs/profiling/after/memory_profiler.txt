@@ -1,15 +1,15 @@
 Process memory during the audit_logs workload (after), sampled every 10 ms
-  start:    56.38 MiB
-  peak:     87.06 MiB  (+30.68 MiB)
-  end:      61.54 MiB  (+5.16 MiB)
-  samples: 500
+  start:    56.42 MiB
+  peak:     89.48 MiB  (+33.06 MiB)
+  end:      61.85 MiB  (+5.43 MiB)
+  samples: 704
 
 Line-by-line memory of GET /logs with 20000 records (3 calls)
 Filename: C:\Users\zarzo\OneDrive\Documents\SecurityIncidentBackend-435L\services\audit_logs\routes.py
 
 Line #    Mem usage    Increment  Occurrences   Line Contents
 =============================================================
-   126    68.75 MiB    30.31 MiB           3   @bp.route("/logs", methods=["GET"])
+   126    68.66 MiB    30.36 MiB           3   @bp.route("/logs", methods=["GET"])
    127                                         @author(DEVELOPER)
    128                                         @require_roles(Role.ADMIN, Role.AUDITOR)
    129                                         def get_all_logs():
@@ -19,17 +19,17 @@ Line #    Mem usage    Increment  Occurrences   Line Contents
    133                                             (``action``, ``description``), when (``timestamp``), how serious (``severity_level``)
    134                                             and where (``related_service``).
    135                                             """
-   136    74.85 MiB   223.54 MiB           3       all_logs = logs.find_all()
-   137    83.93 MiB    26.66 MiB           3       return success(all_logs, f"{len(all_logs)} log record(s) found")
+   136    74.82 MiB   224.11 MiB           3       all_logs = logs.find_all()
+   137    83.88 MiB    27.22 MiB           3       return success(all_logs, f"{len(all_logs)} log record(s) found")
 
 
 Filename: C:\Users\zarzo\OneDrive\Documents\SecurityIncidentBackend-435L\database.py
 
 Line #    Mem usage    Increment  Occurrences   Line Contents
 =============================================================
-   116    68.75 MiB   198.18 MiB           3       def find_all(self):
+   116    68.66 MiB   198.04 MiB           3       def find_all(self):
    117                                                 """Return every record, ordered by id."""
-   118    70.70 MiB    11.85 MiB           3           rows = self.db.execute(f"SELECT * FROM {self.table} ORDER BY {self.id_column}").fetchall()
-   119    75.46 MiB -103016.76 MiB       60453           return [dict(row) for row in rows]
+   118    70.71 MiB    12.16 MiB           3           rows = self.db.execute(f"SELECT * FROM {self.table} ORDER BY {self.id_column}").fetchall()
+   119    74.82 MiB -91141.31 MiB       60453           return [dict(row) for row in rows]
 
 

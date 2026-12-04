@@ -17,4 +17,4 @@ services\reports\run.py                 11      1      4      1    87%   15
 TOTAL                                  360      1     86      1    99%
 
 1 empty file skipped.
-152 passed in 26.09s
+152 passed in 24.16s

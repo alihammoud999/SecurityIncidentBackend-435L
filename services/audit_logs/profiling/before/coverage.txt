@@ -14,4 +14,4 @@ services\audit_logs\run.py         11      1      4      1    87%   15
 TOTAL                             144      1     36      1    99%
 
 1 empty file skipped.
-127 passed in 7.92s
+127 passed in 10.23s
