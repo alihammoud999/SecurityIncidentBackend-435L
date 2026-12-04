@@ -1,0 +1,62 @@
+Service: playbooks | phase: before | seeded records: 2000 | 2026-12-04 18:45:59
+Workload: 830 requests in 5.287 s = 6.370 ms per request
+
+=== Top 25 by cumulative time ===
+         1822837 function calls (1815607 primitive calls) in 5.287 seconds
+
+   Ordered by: cumulative time
+   List reduced from 822 to 25 due to restriction <25>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.007    0.007    5.287    5.287 workload.py:85(run)
+      830    0.007    0.000    5.254    0.006 testing.py:204(open)
+      830    0.004    0.000    5.058    0.006 test.py:1062(open)
+      830    0.006    0.000    5.041    0.006 test.py:984(run_wsgi_app)
+      830    0.007    0.000    4.890    0.006 test.py:1230(run_wsgi_app)
+      830    0.005    0.000    4.860    0.006 app.py:1529(__call__)
+      830    0.005    0.000    4.855    0.006 app.py:1479(wsgi_app)
+      830    0.004    0.000    4.542    0.005 app.py:904(full_dispatch_request)
+      830    0.003    0.000    4.467    0.005 app.py:879(dispatch_request)
+      830    0.005    0.000    4.456    0.005 auth.py:154(wrapped)
+      110    0.000    0.000    2.289    0.021 test.py:1168(post)
+      200    0.001    0.000    1.614    0.008 test.py:1173(put)
+     8300    1.560    0.000    1.560    0.000 {method 'execute' of 'sqlite3.Connection' objects}
+     1711    1.552    0.001    1.552    0.001 {method 'commit' of 'sqlite3.Connection' objects}
+      520    0.001    0.000    1.354    0.003 test.py:1163(get)
+      100    0.005    0.000    1.320    0.013 routes.py:103(create_playbook)
+      200    0.005    0.000    1.036    0.005 routes.py:210(update_action_status)
+      830    0.010    0.000    1.006    0.001 auth.py:77(authenticate)
+      500    0.003    0.000    0.763    0.002 workflow_alerts.py:54(record_status)
+      400    0.005    0.000    0.668    0.002 database.py:154(insert)
+       10    0.000    0.000    0.647    0.065 routes.py:288(scan_workflow_alerts)
+       10    0.008    0.001    0.624    0.062 workflow_alerts.py:140(scan)
+     8071    0.023    0.000    0.546    0.000 database.py:16(get_db)
+      830    0.455    0.001    0.472    0.001 {built-in method _sqlite3.connect}
+      310    0.006    0.000    0.464    0.001 audit.py:21(log_event)
+
+
+
+=== Top 15 by own (total) time ===
+         1822837 function calls (1815607 primitive calls) in 5.287 seconds
+
+   Ordered by: internal time
+   List reduced from 822 to 15 due to restriction <15>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+     8300    1.560    0.000    1.560    0.000 {method 'execute' of 'sqlite3.Connection' objects}
+     1711    1.552    0.001    1.552    0.001 {method 'commit' of 'sqlite3.Connection' objects}
+      830    0.455    0.001    0.472    0.001 {built-in method _sqlite3.connect}
+      730    0.148    0.000    0.148    0.000 {method 'fetchall' of 'sqlite3.Cursor' objects}
+      830    0.069    0.000    0.069    0.000 {method 'close' of 'sqlite3.Connection' objects}
+    17663    0.052    0.000    0.095    0.000 recommendations.py:97(score_playbook)
+     1970    0.035    0.000    0.035    0.000 encoder.py:205(iterencode)
+      200    0.034    0.000    0.248    0.001 recommendations.py:127(recommend)
+   159556    0.030    0.000    0.038    0.000 {built-in method builtins.isinstance}
+    36812    0.028    0.000    0.071    0.000 local.py:310(__get__)
+     8071    0.023    0.000    0.546    0.000 database.py:16(get_db)
+     1310    0.022    0.000    0.022    0.000 {method 'strftime' of 'datetime.date' objects}
+    37642    0.021    0.000    0.029    0.000 local.py:515(_get_current_object)
+       20    0.020    0.001    0.059    0.003 models.py:17(find_all_with_progress)
+     3320    0.017    0.000    0.036    0.000 {built-in method builtins.any}
+
+

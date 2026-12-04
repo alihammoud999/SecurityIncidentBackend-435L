@@ -7,7 +7,7 @@
 #   make build          PyBuilder build (clean, tests, coverage, source archive)
 #   make test           pytest suite of this service
 #   make coverage       tests with a coverage report (terminal + target/coverage-html)
-#   make profile        cProfile, line_profiler and memory_profiler on the workload
+#   make profile        cProfile, line_profiler, memory_profiler and coverage (PHASE=before|after)
 #   make docker-build   build the Docker image
 #   make docker-run     start this service (and what it needs) with Docker Compose
 #   make docker-stop    stop this service's container
@@ -40,10 +40,14 @@ test:
 coverage:
 	$(PYTHON) -m pytest tests -q -p no:cacheprovider --cov=services.$(SERVICE) --cov-config=.coveragerc --cov-report=term-missing --cov-report=html:target/coverage-html
 
+# make profile PHASE=after  -> saves to profiling/after instead of profiling/before
+PHASE    ?= before
+
 profile:
-	$(PYTHON) profiling/run_cprofile.py
-	$(PYTHON) profiling/run_line_profiler.py
-	$(PYTHON) profiling/run_memory_profiler.py
+	$(PYTHON) profiling/run_cprofile.py $(PHASE)
+	$(PYTHON) profiling/run_line_profiler.py $(PHASE)
+	$(PYTHON) profiling/run_memory_profiler.py $(PHASE)
+	$(PYTHON) profiling/run_coverage.py $(PHASE)
 
 docker-build:
 	docker build -f Dockerfile -t $(IMAGE) $(ROOT)

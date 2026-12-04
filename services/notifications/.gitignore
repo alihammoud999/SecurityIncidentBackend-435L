@@ -4,3 +4,5 @@ outbox/
 *.prof
 .coverage
 .pybuilder/
+profiling/*/.coverage
+profiling/*/*.prof
