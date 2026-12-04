@@ -1,6 +1,11 @@
 """Data access for the ``incidents`` and ``investigation_notes`` tables."""
 
-from database import Repository, row_to_dict
+import os
+
+from database import Repository, is_storable_id, row_to_dict
+
+#: SQL file with this service's indexes, created when the service starts.
+INDEXES_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "indexes.sql")
 
 #: Incident columns plus the reporter, assigned analyst and affected asset names.
 INCIDENTS_WITH_NAMES = """
@@ -32,6 +37,8 @@ class IncidentRepository(Repository):
         :return: The incident, or ``None`` if it does not exist
         :rtype: dict
         """
+        if not is_storable_id(incident_id):        # e.g. /incidents/99999999999999999999
+            return None
         incident = row_to_dict(self.db.execute(
             INCIDENTS_WITH_NAMES + " WHERE i.incident_id = ?", (incident_id,)
         ).fetchone())

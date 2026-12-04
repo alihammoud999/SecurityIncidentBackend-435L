@@ -1,0 +1,78 @@
+===== Top 30 functions by cumulative time (after) =====
+         1231852 function calls (1225535 primitive calls) in 10.386 seconds
+
+   Ordered by: cumulative time
+   List reduced from 896 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+      2/1    0.001    0.001   10.388   10.388 workload.py:111(run)
+        6    0.013    0.002   10.383    1.731 workload.py:116(timed)
+      610    0.010    0.000   10.359    0.017 testing.py:204(open)
+      610    0.006    0.000   10.035    0.016 test.py:1062(open)
+      610    0.009    0.000   10.009    0.016 test.py:984(run_wsgi_app)
+      610    0.013    0.000    9.759    0.016 test.py:1230(run_wsgi_app)
+      610    0.010    0.000    9.699    0.016 app.py:1529(__call__)
+      610    0.008    0.000    9.688    0.016 app.py:1479(wsgi_app)
+      610    0.005    0.000    7.480    0.012 app.py:904(full_dispatch_request)
+      610    0.005    0.000    7.367    0.012 app.py:879(dispatch_request)
+      610    0.022    0.000    7.347    0.012 auth.py:154(wrapped)
+      300    4.962    0.017    4.962    0.017 {method 'commit' of 'sqlite3.Connection' objects}
+      610    0.007    0.000    1.899    0.003 ctx.py:406(pop)
+      610    0.006    0.000    1.873    0.003 ctx.py:256(pop)
+      610    0.012    0.000    1.862    0.003 app.py:1360(do_teardown_appcontext)
+      100    0.005    0.000    1.861    0.019 routes.py:205(update_incident_status)
+      610    0.004    0.000    1.818    0.003 database.py:33(close_db)
+      610    1.810    0.003    1.810    0.003 {method 'close' of 'sqlite3.Connection' objects}
+      100    0.005    0.000    1.792    0.018 routes.py:236(add_investigation_note)
+       50    0.003    0.000    1.285    0.026 routes.py:154(assign_incident)
+       50    0.003    0.000    0.939    0.019 routes.py:94(create_incident)
+      610    0.015    0.000    0.828    0.001 auth.py:77(authenticate)
+     3480    0.651    0.000    0.775    0.000 {method 'execute' of 'sqlite3.Connection' objects}
+       10    0.005    0.001    0.503    0.050 routes.py:129(get_all_incidents)
+       50    0.002    0.000    0.339    0.007 routes.py:66(_notify_assigned_analyst)
+       50    0.001    0.000    0.332    0.007 circuit_breaker.py:115(call)
+       50    0.002    0.000    0.330    0.007 service_client.py:92(post)
+       50    0.001    0.000    0.318    0.006 service_client.py:62(call)
+       10    0.149    0.015    0.318    0.032 models.py:29(find_all_with_names)
+       50    0.001    0.000    0.310    0.006 api.py:24(request)
+
+
+===== Top 30 functions by tottime time (after) =====
+         1231852 function calls (1225535 primitive calls) in 10.386 seconds
+
+   Ordered by: internal time
+   List reduced from 896 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+      300    4.962    0.017    4.962    0.017 {method 'commit' of 'sqlite3.Connection' objects}
+      610    1.810    0.003    1.810    0.003 {method 'close' of 'sqlite3.Connection' objects}
+     3480    0.651    0.000    0.775    0.000 {method 'execute' of 'sqlite3.Connection' objects}
+     1620    0.183    0.000    0.183    0.000 encoder.py:205(iterencode)
+      510    0.182    0.000    0.182    0.000 {method 'fetchall' of 'sqlite3.Cursor' objects}
+       10    0.149    0.015    0.318    0.032 models.py:29(find_all_with_names)
+       66    0.073    0.001    0.073    0.001 {method 'poll' of 'select.poll' objects}
+      610    0.072    0.000    0.092    0.000 {built-in method _sqlite3.connect}
+126377/126177    0.057    0.000    0.078    0.000 {built-in method builtins.isinstance}
+    20870    0.035    0.000    0.094    0.000 local.py:310(__get__)
+     3190    0.031    0.000    0.031    0.000 {method 'fullmatch' of 're.Pattern' objects}
+    21530    0.029    0.000    0.041    0.000 local.py:515(_get_current_object)
+     2990    0.027    0.000    0.054    0.000 {built-in method builtins.any}
+   115080    0.025    0.000    0.025    0.000 api_jws.py:341(<genexpr>)
+24042/22772    0.025    0.000    0.032    0.000 {method 'encode' of 'str' objects}
+     3170    0.024    0.000    0.170    0.000 database.py:16(get_db)
+    44772    0.022    0.000    0.022    0.000 {method 'lower' of 'str' objects}
+     1760    0.022    0.000    0.022    0.000 {method 'fetchone' of 'sqlite3.Cursor' objects}
+      610    0.022    0.000    7.347    0.012 auth.py:154(wrapped)
+      610    0.022    0.000    0.092    0.000 test.py:671(get_environ)
+    20870    0.021    0.000    0.021    0.000 local.py:293(bind_f)
+      610    0.020    0.000    0.255    0.000 provider.py:189(response)
+16640/15420    0.019    0.000    0.029    0.000 {method 'decode' of 'bytes' objects}
+     8380    0.019    0.000    0.030    0.000 parse.py:205(_hostinfo)
+    11580    0.018    0.000    0.044    0.000 structures.py:22(iter_multi_items)
+     1102    0.018    0.000    0.035    0.000 parse.py:469(urlsplit)
+    34442    0.018    0.000    0.018    0.000 {method 'get' of 'dict' objects}
+     2280    0.017    0.000    0.023    0.000 decoder.py:344(raw_decode)
+     1760    0.016    0.000    0.016    0.000 database.py:61(row_to_dict)
+     1220    0.016    0.000    0.132    0.000 urls.py:61(uri_to_iri)
+
+
