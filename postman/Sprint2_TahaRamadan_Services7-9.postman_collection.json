@@ -1217,6 +1217,7 @@
                       "if (pm.response.code < 300) {",
                       "    pm.collectionVariables.set('phishPlaybookId', pm.response.json().data.playbook_id);",
                       "    pm.collectionVariables.set('phishStep1', pm.response.json().data.actions[0].action_id);",
+                      "    pm.collectionVariables.set('phishStep2', pm.response.json().data.actions[1].action_id);",
                       "}"
                     ]
                   }
@@ -1387,7 +1388,7 @@
               }
             },
             {
-              "name": "5. Complete step 1, then scan",
+              "name": "5. Complete step 1",
               "event": [
                 {
                   "listen": "test",
@@ -1408,7 +1409,7 @@
                   }
                 ],
                 "url": "{{playUrl}}/actions/{{phishStep1}}/status",
-                "description": "",
+                "description": "Steps run in order: step 2 can only start once step 1 is Completed.",
                 "auth": {
                   "type": "bearer",
                   "bearer": [
@@ -1431,7 +1432,51 @@
               }
             },
             {
-              "name": "6. Scan while the Notification service is stopped (503)",
+              "name": "6. Start step 2 (In Progress)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{playUrl}}/actions/{{phishStep2}}/status",
+                "description": "Step 2 enters a new status, so it needs a new alert.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"status\": \"In Progress\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "7. Scan while the Notification service is stopped (503)",
               "event": [
                 {
                   "listen": "test",
@@ -1457,7 +1502,7 @@
                   }
                 ],
                 "url": "{{playUrl}}/playbooks/workflow-alerts",
-                "description": "docker stop notifications. The alerts are kept as Failed and retried by the next scan.",
+                "description": "docker stop notifications. The alert for step 2 is kept as Failed and retried by the next scan.",
                 "auth": {
                   "type": "bearer",
                   "bearer": [
@@ -1480,7 +1525,7 @@
               }
             },
             {
-              "name": "7. Scan after the Notification service is back - failed alerts retried",
+              "name": "8. Scan after the Notification service is back - failed alerts retried",
               "event": [
                 {
                   "listen": "test",
@@ -1524,7 +1569,7 @@
               }
             },
             {
-              "name": "8. Alert history",
+              "name": "9. Alert history",
               "event": [
                 {
                   "listen": "test",
@@ -1554,7 +1599,7 @@
               }
             },
             {
-              "name": "9. Recipient's notifications (Service 8)",
+              "name": "10. Recipient's notifications (Service 8)",
               "event": [
                 {
                   "listen": "test",
@@ -1636,13 +1681,13 @@
                 "method": "GET",
                 "header": [],
                 "url": "{{playUrl}}/playbooks/recommendations/incident/1",
-                "description": "",
+                "description": "The caller's token is forwarded to the Incident service, so its access rules apply: an analyst may only read incidents assigned to them. Incident 1 is unassigned, so the admin asks.",
                 "auth": {
                   "type": "bearer",
                   "bearer": [
                     {
                       "key": "token",
-                      "value": "{{analystToken}}",
+                      "value": "{{adminToken}}",
                       "type": "string"
                     }
                   ]
