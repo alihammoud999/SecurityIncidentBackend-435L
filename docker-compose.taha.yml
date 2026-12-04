@@ -34,7 +34,7 @@ services:
     build:
       context: .
       dockerfile: services/vulnerabilities/Dockerfile
-    image: secsys-vulnerabilities:2.0
+    image: secsys-core:2.0
     container_name: core
     command: ["sh", "-c", "flask --app app seed-db && flask --app app run --host 0.0.0.0 --port 5000"]
     ports: ["5000:5000"]
