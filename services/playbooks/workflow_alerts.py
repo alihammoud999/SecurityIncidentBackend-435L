@@ -52,7 +52,7 @@ def ensure_tables():
 
 
 def record_status(action, changed_by=None):
-    """Remember that ``action`` entered its current status now."""
+    """Remember that ``action`` entered its current status now (committed by the caller's request)."""
     ensure_tables()
     db = get_db()
     db.execute(
@@ -60,7 +60,6 @@ def record_status(action, changed_by=None):
         " VALUES (?, ?, ?, ?, ?)",
         (action["action_id"], action["playbook_id"], action["status"], changed_by, utc_now()),
     )
-    db.commit()
 
 
 def send_notification(payload):

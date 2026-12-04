@@ -155,7 +155,6 @@ def _store_delivery(notification_id, channel, recipient, result):
         " provider_message_id, last_error, last_attempt_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
         (notification_id, channel, recipient, status, attempts, message_id, error, utc_now()),
     )
-    db.commit()
     return cursor.lastrowid
 
 
@@ -173,6 +172,7 @@ def dispatch(notification, user, mode=None):
         recipient = recipient_for(channel, user)
         result = send_with_retry(provider, recipient, notification["title"], notification["message"])
         _store_delivery(notification["notification_id"], channel, recipient, result)
+    get_db().commit()   # all channels of this notification in one commit
     return deliveries_for(notification["notification_id"])
 
 

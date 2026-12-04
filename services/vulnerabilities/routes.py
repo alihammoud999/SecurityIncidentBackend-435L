@@ -30,7 +30,7 @@ from common.service_client import ServiceClient
 from common.validators import (clean_string, reject_unknown_fields, require_fields, validate_choice,
                                validate_cve, validate_cvss, validate_date, validate_positive_int,
                                validate_transition)
-from database import utc_now
+from database import get_db, utc_now
 from services.assets.models import AssetRepository
 from services.vulnerabilities.models import VulnerabilityRepository
 
@@ -143,7 +143,7 @@ def add_vulnerability():
     if vulnerabilities.find_one_where(cve_identifier=cve, affected_asset_id=asset_id):
         raise Conflict(f"{cve} is already recorded for asset {asset_id}")
 
-    vulnerability = vulnerabilities.insert({
+    vulnerability = vulnerabilities.add({
         "title": title,
         "description": description,
         "cve_identifier": cve,
@@ -156,6 +156,7 @@ def add_vulnerability():
     })
     log_event("VULNERABILITY_CREATED", f"{cve} ({severity}, CVSS {cvss}) added on asset {asset_id}",
               severity=LogSeverity.WARNING if severity == Severity.CRITICAL else LogSeverity.INFO)
+    get_db().commit()   # one commit for the record and its audit entry, before calling another service
     message = "Vulnerability created successfully"
     alert = send_vulnerability_alert(vulnerability, asset)
     if alert:
@@ -222,11 +223,12 @@ def update_vulnerability(vulnerability_id):
     check_severity_matches_cvss(changes.get("severity_level", vulnerability["severity_level"]),
                                 changes.get("cvss_score", vulnerability["cvss_score"]))
 
-    updated = vulnerabilities.update(vulnerability_id, changes)
+    updated = vulnerabilities.change(vulnerability_id, changes)
     description = f"Vulnerability {vulnerability_id} updated fields: {', '.join(changes)}"
     if "status" in changes:
         description += f" (status '{vulnerability['status']}' -> '{updated['status']}')"
     log_event("VULNERABILITY_UPDATED", description)
+    get_db().commit()
     return success(updated, "Vulnerability updated successfully")
 
 

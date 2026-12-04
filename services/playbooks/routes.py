@@ -37,7 +37,7 @@ from common.errors import Conflict, NotFound, ServiceUnavailable, ValidationErro
 from common.responses import get_json_body, success
 from common.validators import (clean_string, reject_unknown_fields, require_fields, validate_choice, validate_date,
                                validate_positive_int, validate_transition)
-from database import utc_now
+from database import get_db, utc_now
 from services.playbooks import recommendations, workflow_alerts
 from services.playbooks.models import PlaybookRepository, ResponseActionRepository
 from services.users.models import UserRepository
@@ -125,7 +125,7 @@ def create_playbook():
     if playbooks.find_by_name(name):
         raise Conflict(f"A playbook named '{name}' already exists")
 
-    playbook = playbooks.insert({
+    playbook = playbooks.add({
         "playbook_name": name,
         "description": description,
         "incident_category": category,
@@ -134,7 +134,7 @@ def create_playbook():
         "creation_date": utc_now(),
     })
     for step_number, action_description in enumerate(initial_actions, start=1):
-        action = actions.insert({
+        action = actions.add({
             "playbook_id": playbook["playbook_id"],
             "action_description": action_description,
             "step_number": step_number,
@@ -143,6 +143,7 @@ def create_playbook():
         workflow_alerts.record_status(action, current_user()["user_id"])
     log_event("PLAYBOOK_CREATED", f"Playbook '{name}' ({category}, {severity}) created with "
                                   f"{len(initial_actions)} action(s)")
+    get_db().commit()   # the playbook, all its steps and the audit entry are saved together
     return success(with_actions(playbook), "Playbook created successfully", 201)
 
 
@@ -195,7 +196,7 @@ def add_response_action(playbook_id):
         raise ValidationError(f"Steps must be added in order: the next step of playbook {playbook_id} "
                               f"is {next_step}, not {step_number}")
 
-    action = actions.insert({
+    action = actions.add({
         "playbook_id": playbook_id,
         "action_description": description,
         "step_number": step_number,
@@ -204,6 +205,7 @@ def add_response_action(playbook_id):
     })
     workflow_alerts.record_status(action, current_user()["user_id"])
     log_event("RESPONSE_ACTION_ADDED", f"Step {step_number} added to playbook '{playbook['playbook_name']}'")
+    get_db().commit()
     return success(action, f"Step {step_number} added to playbook {playbook_id}", 201)
 
 
@@ -255,7 +257,7 @@ def update_action_status(action_id):
     if new_status == ActionStatus.COMPLETED:
         changes.setdefault("completion_date", utc_now())
 
-    updated = actions.update(action_id, changes)
+    updated = actions.change(action_id, changes)
     if updated["status"] != action["status"]:
         workflow_alerts.record_status(updated, user["user_id"])
     description = f"Action {action_id} (step {action['step_number']} of playbook {action['playbook_id']})"
@@ -264,6 +266,7 @@ def update_action_status(action_id):
     if updated["assigned_user_id"] != action["assigned_user_id"]:
         description += f", assigned to user {updated['assigned_user_id']}"
     log_event("RESPONSE_ACTION_UPDATED", description)
+    get_db().commit()
     return success(updated, f"Step {updated['step_number']} is now {updated['status']}")
 
 

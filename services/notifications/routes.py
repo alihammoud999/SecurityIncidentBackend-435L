@@ -28,7 +28,7 @@ from common.errors import NotFound, ValidationError
 from common.responses import get_json_body, success
 from common.validators import (clean_string, reject_unknown_fields, require_fields, validate_choice,
                                validate_positive_int)
-from database import utc_now
+from database import get_db, utc_now
 from services.notifications import providers
 from services.notifications.models import NotificationRepository
 from services.users.models import UserRepository
@@ -86,7 +86,7 @@ def create_notification():
     if recipient is None:
         raise NotFound(f"User with id {user_id} not found")
 
-    notification = notifications.insert({
+    notification = notifications.add({
         "user_id": user_id,
         "title": title,
         "message": message,
@@ -97,6 +97,7 @@ def create_notification():
     })
     log_event("NOTIFICATION_CREATED",
               f"{notification_type} ({severity}) sent to '{recipient['username']}': {title}")
+    get_db().commit()   # save the notification and its audit entry once, before contacting the providers
 
     deliveries = providers.dispatch(notification, recipient)
     failed = [d for d in deliveries if d["status"] == providers.DELIVERY_FAILED]
@@ -157,8 +158,9 @@ def mark_notification_read(notification_id):
         return success(notification, f"Notification {notification_id} was already marked as read "
                                      f"on {notification['read_date']}")
 
-    updated = notifications.update(notification_id, {"status": NotificationStatus.READ, "read_date": utc_now()})
+    updated = notifications.change(notification_id, {"status": NotificationStatus.READ, "read_date": utc_now()})
     log_event("NOTIFICATION_READ", f"Notification {notification_id} marked as read")
+    get_db().commit()
     return success(updated, "Notification marked as read")
 
 
