@@ -1,0 +1,17 @@
+Coverage of services/audit_logs by its tests (before)
+
+........................................................................ [ 56%]
+.......................................................                  [100%]
+=============================== tests coverage ================================
+______________ coverage: platform win32, python 3.12.10-final-0 _______________
+
+Name                            Stmts   Miss Branch BrPart  Cover   Missing
+---------------------------------------------------------------------------
+services\audit_logs\models.py       9      0      0      0   100%
+services\audit_logs\routes.py     124      0     32      0   100%
+services\audit_logs\run.py         11      1      4      1    87%   15
+---------------------------------------------------------------------------
+TOTAL                             144      1     36      1    99%
+
+1 empty file skipped.
+127 passed in 10.23s

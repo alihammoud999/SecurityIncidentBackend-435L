@@ -1,0 +1,20 @@
+Coverage of services/reports by its tests (after)
+
+........................................................................ [ 47%]
+........................................................................ [ 94%]
+........                                                                 [100%]
+=============================== tests coverage ================================
+______________ coverage: platform win32, python 3.12.10-final-0 _______________
+
+Name                                 Stmts   Miss Branch BrPart  Cover   Missing
+--------------------------------------------------------------------------------
+services\reports\analytics.py          110      0     46      0   100%
+services\reports\cache.py               87      0     24      0   100%
+services\reports\report_builder.py      57      0      2      0   100%
+services\reports\routes.py              95      0     10      0   100%
+services\reports\run.py                 11      1      4      1    87%   15
+--------------------------------------------------------------------------------
+TOTAL                                  360      1     86      1    99%
+
+1 empty file skipped.
+152 passed in 24.16s

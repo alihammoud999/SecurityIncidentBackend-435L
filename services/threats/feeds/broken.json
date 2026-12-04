@@ -1,0 +1,6 @@
+{
+  "provider": "MockIntel Broken Export",
+  "generated_at": "2026-12-04T09:00:00Z",
+  "indicators": [
+    {"type": "ipv4", "value": "203.0.113.7", "confidence": 80},
+    {"type": "domain", "value": "truncated-transfer.co

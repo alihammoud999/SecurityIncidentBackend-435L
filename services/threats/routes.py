@@ -5,6 +5,9 @@ Duplicate (threat_type, threat_value) pairs are rejected (409); the database
 also enforces this with a UNIQUE constraint. Values are validated and
 normalized according to their type (IPs in standard form, domains and hashes
 in lower case), so the same indicator written differently is still caught.
+
+Sprint 2 enhancement: indicators can also be imported in bulk from an external
+threat-intelligence feed (``POST /threats/feed/import``, see ``feed.py``).
 """
 
 import sqlite3
@@ -14,11 +17,12 @@ from flask import Blueprint, request
 from common.audit import log_event
 from common.auth import author, require_roles
 from common.constants import LogSeverity, Role, Severity, ThreatType
-from common.errors import Conflict, NotFound, ValidationError
+from common.errors import Conflict, NotFound, ServiceUnavailable, ValidationError
 from common.responses import get_json_body, success
 from common.validators import (clean_string, reject_unknown_fields, require_fields, validate_choice,
                                validate_threat_value)
-from database import utc_now
+from database import get_db, utc_now
+from services.threats import feed
 from services.threats.models import ThreatRepository
 from services.threats.signature import DEVELOPER, sign_responses
 
@@ -75,12 +79,15 @@ def add_threat():
         raise Conflict(f"Threat indicator '{threat_value}' of type '{threat_type}' already exists "
                        f"(threat_id {existing['threat_id']})")
     try:
-        threat = threats.insert({**record, "date_added": utc_now()})
+        threat = threats.insert({**record, "date_added": utc_now()}, commit=False)
     except sqlite3.IntegrityError:  # Same indicator inserted concurrently.
         raise Conflict(f"Threat indicator '{threat_value}' of type '{threat_type}' already exists")
 
+    # Sprint 2 optimization: the threat and its audit record are saved in ONE commit
+    # (profiling showed 2 commits per write were the largest cost of add/update/delete).
     log_event("THREAT_ADDED", f"Threat #{threat['threat_id']} added: {threat_type} '{threat_value}' "
-                              f"(severity {threat['severity_level']})")
+                              f"(severity {threat['severity_level']})", commit=False)
+    get_db().commit()
     return success(threat, "Threat indicator added successfully", 201)
 
 
@@ -154,11 +161,60 @@ def update_threat(threat_id):
     reject_unknown_fields(data, UPDATABLE_FIELDS)
 
     changes = _clean_updatable_fields(data)
-    updated = threats.update(threat_id, changes)
+    updated = threats.update(threat_id, changes, commit=False)
     changed = [field for field in changes if changes[field] != threat[field]]
     log_event("THREAT_UPDATED", f"Threat #{threat_id} ({threat['threat_type']} '{threat['threat_value']}') "
-                                f"updated fields: {', '.join(changed) or 'none'}")
+                                f"updated fields: {', '.join(changed) or 'none'}", commit=False)
+    get_db().commit()
     return success(updated, "Threat information updated successfully")
+
+
+@bp.route("/threats/feed", methods=["GET"])
+@author(DEVELOPER)
+@require_roles(Role.ADMIN, Role.ANALYST)
+def get_feed_settings():
+    """Enhancement - Threat-Intelligence Feed: list the feeds that can be imported and the import limits."""
+    return success(feed.feed_settings(), "Threat intelligence feed settings")
+
+
+@bp.route("/threats/feed/import", methods=["POST"])
+@author(DEVELOPER)
+@require_roles(Role.ADMIN)
+def import_threat_feed():
+    """Enhancement - Import Threat Indicators from an External Feed (Security Administrator only).
+
+    Optional JSON body: ``feed`` (default ``sample``, or ``remote`` when ``THREAT_FEED_URL`` is set),
+    ``min_confidence`` (0-100, default 0) and ``dry_run`` (``true`` previews without saving).
+    Responses: ``201`` indicators imported, ``200`` nothing new or dry run, ``400`` invalid body,
+    ``401``/``403`` not allowed, ``404`` unknown feed, ``502`` malformed feed, ``503`` feed unreachable.
+    """
+    data = request.get_json(silent=True)
+    if data is None and request.get_data():
+        raise ValidationError("Request body must be valid JSON")
+    data = data if data is not None else {}
+    if not isinstance(data, dict):
+        raise ValidationError("Request body must be a JSON object")
+    reject_unknown_fields(data, ("feed", "min_confidence", "dry_run"))
+
+    name = feed.validate_feed_name(data.get("feed", feed.default_feed()))
+    min_confidence = data.get("min_confidence", 0)
+    if isinstance(min_confidence, bool) or not isinstance(min_confidence, int) or not 0 <= min_confidence <= 100:
+        raise ValidationError("'min_confidence' must be an integer from 0 to 100")
+    dry_run = data.get("dry_run", False)
+    if not isinstance(dry_run, bool):
+        raise ValidationError("'dry_run' must be true or false")
+
+    try:
+        summary = feed.import_feed(name, min_confidence=min_confidence, dry_run=dry_run)
+    except (ServiceUnavailable, feed.BadGateway) as error:
+        feed.record_failure(name, error)
+        raise
+    if dry_run:
+        return success(summary, f"Dry run: {summary['would_import']} new indicator(s) would be imported "
+                                f"from the '{name}' feed")
+    status = 201 if summary["imported"] else 200
+    return success(summary, f"{summary['imported']} indicator(s) imported from the '{name}' feed "
+                            f"({summary['duplicates']} duplicate(s), {summary['rejected']} rejected)", status)
 
 
 @bp.route("/threats/<int:threat_id>", methods=["DELETE"])
@@ -170,7 +226,8 @@ def delete_threat(threat_id):
     Responses: ``200`` deleted (the deleted record is returned), ``403`` not allowed, ``404`` not found.
     """
     threat = _find_or_404(threat_id)
-    threats.delete(threat_id)
+    threats.delete(threat_id, commit=False)
     log_event("THREAT_DELETED", f"Threat #{threat_id} deleted: {threat['threat_type']} '{threat['threat_value']}'",
-              severity=LogSeverity.WARNING)
+              severity=LogSeverity.WARNING, commit=False)
+    get_db().commit()
     return success(threat, f"Threat indicator {threat_id} deleted successfully")

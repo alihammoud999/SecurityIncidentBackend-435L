@@ -1,0 +1,257 @@
+line_profiler on the reports workload (before); times in milliseconds
+
+Timer unit: 0.001 s
+
+Total time: 1.72462 s
+File: C:\Users\zarzo\AppData\Local\Temp\claude\s\185901343237\scratchpad\before-8e70d02\services\reports\routes.py
+Function: summary_report at line 80
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+    80                                           @bp.route("/reports/summary", methods=["GET"])
+    81                                           @author(DEVELOPER)
+    82                                           @require_roles(Role.ADMIN, Role.AUDITOR)
+    83                                           def summary_report():
+    84                                               """Generate Security Summary Report.
+    85                                           
+    86                                               ``users``, ``assets``, ``open_incidents`` (status exactly ``Open``), ``critical_threats``,
+    87                                               plus total incidents, incidents by severity, total threats and the 5 most recent activities.
+    88                                               Sources: users, assets, incidents, threats and logs services.
+    89                                               Responses: ``200`` report, ``400`` bad parameter, ``403`` not allowed, ``503`` a source service failed.
+    90                                               """
+    91        10       1724.6    172.5    100.0      return success(_builder().summary(), "Security summary report generated successfully")
+
+Total time: 2.69047 s
+File: C:\Users\zarzo\AppData\Local\Temp\claude\s\185901343237\scratchpad\before-8e70d02\services\reports\routes.py
+Function: analytics_report at line 137
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   137                                           @bp.route("/reports/analytics", methods=["GET"])
+   138                                           @author(DEVELOPER)
+   139                                           @require_roles(Role.ADMIN, Role.AUDITOR)
+   140                                           def analytics_report():
+   141                                               """Enhancement - Security Data Analytics.
+   142                                           
+   143                                               Query parameters (optional): ``days`` (1-90, default 14) for the incident trend,
+   144                                               ``failed_login_threshold`` (2-100, default 5) for brute-force suspects, ``refresh``.
+   145                                               Sources: incidents, assets, vulnerabilities, logs and threats services.
+   146                                               Responses: ``200`` analytics, ``400`` bad parameter, ``403`` not allowed, ``503`` a source service failed.
+   147                                               """
+   148        10          1.8      0.2      0.1      source = _source(("days", "failed_login_threshold"))
+   149        10          0.6      0.1      0.0      days = _int_parameter("days", 14, 1, 90)
+   150        10          0.4      0.0      0.0      threshold = _int_parameter("failed_login_threshold", 5, 2, 100)
+   151        20        718.1     35.9     26.7      data = analytics.analyse(
+   152        10        487.5     48.8     18.1          incidents=source.fetch("incidents"), assets=source.fetch("assets"),
+   153        10       1141.6    114.2     42.4          vulnerabilities=source.fetch("vulnerabilities"), logs=source.fetch("logs"),
+   154        10        336.1     33.6     12.5          threats=source.fetch("threats"), days=days, failed_login_threshold=threshold,
+   155                                               )
+   156        20          4.4      0.2      0.2      return success({**data, "generated_at": utc_now()},
+   157        10          0.0      0.0      0.0                     "Security analytics generated successfully")
+
+Total time: 5.6093 s
+File: C:\Users\zarzo\AppData\Local\Temp\claude\s\185901343237\scratchpad\before-8e70d02\services\reports\report_builder.py
+Function: ReportDataSource.fetch at line 37
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+    37                                               def fetch(self, name):
+    38                                                   """Return the list of records of one service.
+    39                                           
+    40                                                   :param name: A key of :attr:`SOURCES`, e.g. ``"threats"``
+    41                                                   :rtype: list[dict]
+    42                                                   :raises ServiceUnavailable: If the service fails or returns something other than a list;
+    43                                                       the message names the failing service
+    44                                                   """
+    45       150          0.4      0.0      0.0          path, service = self.SOURCES[name]
+    46       150          0.1      0.0      0.0          try:
+    47       150       5608.4     37.4    100.0              records = self.client.get(path)
+    48                                                   except APIError as error:
+    49                                                       raise ServiceUnavailable(f"Could not generate the report: the {service} (GET {path}) "
+    50                                                                                f"returned {error.status_code}: {error.message}")
+    51       150          0.2      0.0      0.0          if not isinstance(records, list):
+    52                                                       raise ServiceUnavailable(f"Could not generate the report: the {service} (GET {path}) "
+    53                                                                                f"returned an unexpected response")
+    54       150          0.2      0.0      0.0          return records
+
+Total time: 1.70302 s
+File: C:\Users\zarzo\AppData\Local\Temp\claude\s\185901343237\scratchpad\before-8e70d02\services\reports\report_builder.py
+Function: ReportBuilder.summary at line 81
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+    81                                               def summary(self):
+    82                                                   """Security Summary Report: overview from the users, assets, incidents, threats and logs services."""
+    83        10         60.1      6.0      3.5          users = self.source.fetch("users")
+    84        10        199.9     20.0     11.7          assets = self.source.fetch("assets")
+    85        10        240.6     24.1     14.1          incidents = self.source.fetch("incidents")
+    86        10        318.1     31.8     18.7          threats = self.source.fetch("threats")
+    87        10        806.2     80.6     47.3          logs = self.source.fetch("logs")
+    88        20          0.8      0.0      0.0          return self._stamp({
+    89        10          0.0      0.0      0.0              "users": len(users),
+    90        10          0.0      0.0      0.0              "assets": len(assets),
+    91        10          4.8      0.5      0.3              "open_incidents": sum(1 for i in incidents if i.get("status") == IncidentStatus.OPEN),
+    92        10          7.3      0.7      0.4              "critical_threats": sum(1 for t in threats if t.get("severity_level") == Severity.CRITICAL),
+    93        10          0.0      0.0      0.0              "total_incidents": len(incidents),
+    94        10         11.3      1.1      0.7              "incidents_by_severity": self.count_by(incidents, "severity", Severity.ALL),
+    95        10          0.0      0.0      0.0              "total_threats": len(threats),
+    96        10         53.9      5.4      3.2              "recent_activities": sorted(logs, key=lambda log: log["log_id"], reverse=True)[:TOP_N],
+    97                                                   })
+
+Total time: 1.00571 s
+File: C:\Users\zarzo\AppData\Local\Temp\claude\s\185901343237\scratchpad\before-8e70d02\services\reports\report_builder.py
+Function: ReportBuilder.activity at line 144
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   144                                               def activity(self):
+   145                                                   """Activity Report: total activities, login attempts, failed logins, most performed actions."""
+   146        10        952.1     95.2     94.7          logs = self.source.fetch("logs")
+   147        10         52.4      5.2      5.2          actions = Counter(log["action"] for log in logs)
+   148        10          0.3      0.0      0.0          most_performed = sorted(actions.items(), key=lambda item: (-item[1], item[0]))[:TOP_N]
+   149        20          0.9      0.0      0.1          return self._stamp({
+   150        10          0.0      0.0      0.0              "total_activities": len(logs),
+   151        10          0.0      0.0      0.0              "login_attempts": actions["LOGIN_SUCCESS"] + actions["LOGIN_FAILED"],
+   152        10          0.0      0.0      0.0              "successful_logins": actions["LOGIN_SUCCESS"],
+   153        10          0.0      0.0      0.0              "failed_login_attempts": actions["LOGIN_FAILED"],
+   154        10          0.1      0.0      0.0              "most_performed_actions": [{"action": action, "count": count} for action, count in most_performed],
+   155                                                   })
+
+Total time: 5.59589 s
+File: C:\Users\zarzo\AppData\Local\Temp\claude\s\185901343237\scratchpad\before-8e70d02\common\service_client.py
+Function: ServiceClient.call at line 62
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+    62                                               def call(self, method, path, json=None, params=None):
+    63                                                   """Call another service.
+    64                                           
+    65                                                   :param method: ``"GET"``, ``"POST"``, ``"PUT"`` or ``"DELETE"``
+    66                                                   :param path: Path of the API, e.g. ``"/incidents"``
+    67                                                   :param json: Optional request body
+    68                                                   :param params: Optional query-string parameters
+    69                                                   :return: The ``data`` field of the response (or the whole body if it has none)
+    70                                                   :raises ServiceUnavailable: If the service cannot be reached
+    71                                                   :raises APIError: With the other service's status/message if it returned an error
+    72                                                   """
+    73       150          0.1      0.0      0.0          try:
+    74       300       4696.3     15.7     83.9              response = requests.request(
+    75       150          6.1      0.0      0.1                  method, self.url_for(path), json=json, params=params,
+    76       150          5.5      0.0      0.1                  headers=self._headers(), timeout=self.timeout,
+    77                                                       )
+    78                                                   except requests.RequestException:
+    79                                                       raise ServiceUnavailable(f"Could not reach the service at {path}")
+    80                                           
+    81       150          0.1      0.0      0.0          try:
+    82       150        887.1      5.9     15.9              body = response.json()
+    83                                                   except ValueError:
+    84                                                       body = {}
+    85       150          0.2      0.0      0.0          if response.status_code >= 400:
+    86                                                       raise APIError(body.get("message", f"Call to {path} failed"), response.status_code)
+    87       150          0.4      0.0      0.0          return body.get("data", body)
+
+Total time: 0.689105 s
+File: C:\Users\zarzo\AppData\Local\Temp\claude\s\185901343237\scratchpad\before-8e70d02\services\reports\analytics.py
+Function: analyse at line 165
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   165                                           def analyse(incidents, assets, vulnerabilities, logs, threats, days=14, failed_login_threshold=5, now=None):
+   166                                               """The whole analytics report (dict)."""
+   167        10          0.1      0.0      0.0      now = now or datetime.now(timezone.utc)
+   168        10        347.2     34.7     50.4      ranking = asset_risk(assets, vulnerabilities, incidents)
+   169        10        103.9     10.4     15.1      suspects = brute_force_suspects(logs, failed_login_threshold)
+   170        10         73.7      7.4     10.7      trend = incident_trend(incidents, days, now)
+   171        10         33.4      3.3      4.8      landscape = threat_landscape(threats)
+   172                                           
+   173        10          8.1      0.8      1.2      overall = max((item["risk_level"] for item in ranking), key=RISK_ORDER.index, default=Severity.LOW)
+   174        10          0.0      0.0      0.0      if suspects and RISK_ORDER.index(overall) < RISK_ORDER.index(Severity.HIGH):
+   175                                                   overall = Severity.HIGH            # accounts under attack are at least a High risk
+   176        10          0.0      0.0      0.0      findings = []
+   177        40          0.0      0.0      0.0      for item in ranking[:3]:
+   178        30          0.0      0.0      0.0          if item["risk_level"] in (Severity.CRITICAL, Severity.HIGH):
+   179        60          0.2      0.0      0.0              findings.append(f"Asset '{item['asset_name']}' is at {item['risk_level']} risk (score {item['risk_score']}): "
+   180        30          0.0      0.0      0.0                              f"{item['open_vulnerabilities']} open vulnerabilit{'y' if item['open_vulnerabilities'] == 1 else 'ies'}, "
+   181        30          0.0      0.0      0.0                              f"{item['unresolved_incidents']} unresolved incident(s)")
+   182        40          0.0      0.0      0.0      for suspect in suspects[:3]:
+   183        60          0.1      0.0      0.0          findings.append(f"Possible brute-force attack on account '{suspect['account']}': "
+   184        30          0.0      0.0      0.0                          f"{suspect['failed_logins']} failed logins")
+   185        10          0.0      0.0      0.0      if trend["direction"] == "rising":
+   186                                                   findings.append(f"Incidents are rising: {trend['second_half']} in the last {days // 2} days "
+   187                                                                   f"vs {trend['first_half']} in the {days // 2} days before")
+   188        10          0.0      0.0      0.0      if landscape["total_indicators"] and landscape["critical_or_high_percent"] >= 50:
+   189        10          0.0      0.0      0.0          findings.append(f"{landscape['critical_or_high_percent']}% of known threat indicators are Critical or High")
+   190        10          0.0      0.0      0.0      if not findings:
+   191                                                   findings.append("No significant risk found in the analysed data")
+   192                                           
+   193        10          0.1      0.0      0.0      return {
+   194        10          0.0      0.0      0.0          "overall_risk_level": overall,
+   195        10          0.0      0.0      0.0          "key_findings": findings,
+   196        10          0.0      0.0      0.0          "incident_trend": trend,
+   197        10        101.0     10.1     14.7          "mean_time_to_resolve_hours": mean_time_to_resolve(incidents),
+   198        10          0.0      0.0      0.0          "asset_risk_ranking": ranking[:TOP_N],
+   199        10          0.0      0.0      0.0          "assets_at_risk": len(ranking),
+   200        10          0.0      0.0      0.0          "brute_force_suspects": suspects,
+   201        10          0.0      0.0      0.0          "failed_login_threshold": failed_login_threshold,
+   202        10         21.0      2.1      3.0          "permission_violations": permission_violations(logs),
+   203        10          0.0      0.0      0.0          "threat_landscape": landscape,
+   204                                               }
+
+Total time: 0.318089 s
+File: C:\Users\zarzo\AppData\Local\Temp\claude\s\185901343237\scratchpad\before-8e70d02\services\reports\analytics.py
+Function: asset_risk at line 97
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+    97                                           def asset_risk(assets, vulnerabilities, incidents):
+    98                                               """Risk score of every asset that has open vulnerabilities or unresolved incidents, riskiest first."""
+    99        10          0.0      0.0      0.0      open_vulns, open_incidents = defaultdict(list), defaultdict(list)
+   100     10010          6.5      0.0      2.0      for vulnerability in vulnerabilities:
+   101     10000          8.4      0.0      2.6          if vulnerability.get("status") not in CLOSED_VULNERABILITY:
+   102      6670          7.6      0.0      2.4              open_vulns[vulnerability.get("affected_asset_id")].append(vulnerability)
+   103     10010          6.1      0.0      1.9      for incident in incidents:
+   104     10000         10.0      0.0      3.2          if incident.get("asset_id") is not None and incident.get("status") not in CLOSED_INCIDENT:
+   105      6000          7.7      0.0      2.4              open_incidents[incident["asset_id"]].append(incident)
+   106                                           
+   107        10          0.0      0.0      0.0      ranking = []
+   108     10010          6.6      0.0      2.1      for asset in assets:
+   109     10000          7.7      0.0      2.4          asset_id = asset.get("asset_id")
+   110     10000         11.9      0.0      3.8          vulns, related = open_vulns.get(asset_id, []), open_incidents.get(asset_id, [])
+   111     10000          5.9      0.0      1.9          if not vulns and not related:
+   112      1330          0.7      0.0      0.2              continue
+   113     17340         39.0      0.0     12.3          base = (sum(float(v.get("cvss_score") or 0) for v in vulns)
+   114      8670         31.1      0.0      9.8                  + sum(INCIDENT_WEIGHTS.get(i.get("severity"), 0) for i in related))
+   115      8670         28.1      0.0      8.8          score = round(base * CRITICALITY_FACTORS.get(asset.get("criticality_level"), 1.0), 1)
+   116     17340         15.4      0.0      4.8          ranking.append({
+   117      8670          6.2      0.0      1.9              "asset_id": asset_id, "asset_name": asset.get("asset_name"),
+   118      8670          5.9      0.0      1.8              "criticality_level": asset.get("criticality_level"),
+   119      8670         39.6      0.0     12.4              "open_vulnerabilities": len(vulns), "highest_cvss": max((v.get("cvss_score") or 0 for v in vulns), default=None),
+   120      8670         59.6      0.0     18.7              "unresolved_incidents": len(related), "risk_score": score, "risk_level": risk_level(score),
+   121                                                   })
+   122        10         13.9      1.4      4.4      ranking.sort(key=lambda item: (-item["risk_score"], item["asset_id"]))
+   123        10          0.0      0.0      0.0      return ranking
+
+Total time: 0.0685856 s
+File: C:\Users\zarzo\AppData\Local\Temp\claude\s\185901343237\scratchpad\before-8e70d02\services\reports\analytics.py
+Function: incident_trend at line 61
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+    61                                           def incident_trend(incidents, days, now):
+    62                                               """Incidents created per day over the last ``days`` days (oldest first), and the direction."""
+    63        10          0.0      0.0      0.1      today = now.date()
+    64        10          0.1      0.0      0.2      first_day = today - timedelta(days=days - 1)
+    65        10          0.2      0.0      0.3      per_day = Counter()
+    66     10010          6.0      0.0      8.7      for incident in incidents:
+    67     10000         49.3      0.0     71.9          created = parse_time(incident.get("creation_date"))
+    68     10000          7.8      0.0     11.3          if created and first_day <= created.date() <= today:
+    69      2800          3.7      0.0      5.4              per_day[created.date()] += 1
+    70       160          1.0      0.0      1.4      series = [{"date": (first_day + timedelta(days=n)).isoformat(), "incidents": per_day[first_day + timedelta(days=n)]}
+    71       160          0.1      0.0      0.2                for n in range(days)]
+    72        10          0.0      0.0      0.0      half = days // 2
+    73        10          0.2      0.0      0.3      earlier = sum(day["incidents"] for day in series[:half])
+    74        10          0.1      0.0      0.2      later = sum(day["incidents"] for day in series[days - half:])
+    75        10          0.0      0.0      0.0      direction = "rising" if later > earlier else "falling" if later < earlier else "stable"
+    76        20          0.1      0.0      0.1      return {"days": days, "total": sum(per_day.values()), "per_day": series, "direction": direction,
+    77        10          0.0      0.0      0.0              "first_half": earlier, "second_half": later}
+

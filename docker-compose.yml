@@ -59,21 +59,21 @@ services:
   # --- Karim Zarzour ---------------------------------------------------------
   threats:
     <<: *service
-    build: {context: ., dockerfile: docker/service.Dockerfile, args: {SERVICE: threats, PORT: 5004}}
+    build: {context: ., dockerfile: services/threats/Dockerfile}
     image: secsys-threats
     container_name: secsys-threats
     ports: ["5004:5004"]
 
   audit-logs:
     <<: *service
-    build: {context: ., dockerfile: docker/service.Dockerfile, args: {SERVICE: audit_logs, PORT: 5005}}
+    build: {context: ., dockerfile: services/audit_logs/Dockerfile}
     image: secsys-audit-logs
     container_name: secsys-audit-logs
     ports: ["5005:5005"]
 
   reports:
     <<: *service
-    build: {context: ., dockerfile: docker/service.Dockerfile, args: {SERVICE: reports, PORT: 5006}}
+    build: {context: ., dockerfile: services/reports/Dockerfile}
     image: secsys-reports
     container_name: secsys-reports
     ports: ["5006:5006"]

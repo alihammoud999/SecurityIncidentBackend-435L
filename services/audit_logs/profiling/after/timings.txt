@@ -1,0 +1,11 @@
+audit_logs workload (after), best of 3 runs
+Windows 11, Python 3.12.10
+-------------------------------------------
+list_logs          5 calls      890.8 ms total   178.156 ms per call
+get_log          300 calls     1805.4 ms total     6.018 ms per call
+logs_by_user     200 calls     1661.7 ms total     8.309 ms per call
+search_user      150 calls     1103.5 ms total     7.357 ms per call
+search_date      150 calls     2112.8 ms total    14.085 ms per call
+search_action    100 calls      730.2 ms total     7.302 ms per call
+create_log       150 calls     1706.5 ms total    11.377 ms per call
+TOTAL           1055 calls    10010.9 ms total

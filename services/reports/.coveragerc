@@ -1,0 +1,12 @@
+# Coverage settings for the Security Reports service (Service 6) (used by `make coverage` and `pyb`).
+# Only the service's own code is measured: not its tests, profiling scripts or build file.
+[run]
+branch = True
+omit =
+    */services/reports/tests/*
+    */services/reports/profiling/*
+    */services/reports/build.py
+
+[report]
+show_missing = True
+skip_empty = True

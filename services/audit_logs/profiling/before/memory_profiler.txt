@@ -1,0 +1,35 @@
+Process memory during the audit_logs workload (before), sampled every 10 ms
+  start:    55.67 MiB
+  peak:     94.30 MiB  (+38.64 MiB)
+  end:      66.75 MiB  (+11.09 MiB)
+  samples: 988
+
+Line-by-line memory of GET /logs with 20000 records (3 calls)
+Filename: C:\Users\zarzo\AppData\Local\Temp\claude\s\185901343237\scratchpad\before-8e70d02\services\audit_logs\routes.py
+
+Line #    Mem usage    Increment  Occurrences   Line Contents
+=============================================================
+   123    73.18 MiB    45.66 MiB           3   @bp.route("/logs", methods=["GET"])
+   124                                         @author(DEVELOPER)
+   125                                         @require_roles(Role.ADMIN, Role.AUDITOR)
+   126                                         def get_all_logs():
+   127                                             """Retrieve All Logs.
+   128                                         
+   129                                             Returns every audit record, oldest first: who (``user_id``, ``username``), what
+   130                                             (``action``, ``description``), when (``timestamp``), how serious (``severity_level``)
+   131                                             and where (``related_service``).
+   132                                             """
+   133    74.76 MiB   224.18 MiB           3       all_logs = logs.find_all()
+   134    83.90 MiB    27.26 MiB           3       return success(all_logs, f"{len(all_logs)} log record(s) found")
+
+
+Filename: C:\Users\zarzo\AppData\Local\Temp\claude\s\185901343237\scratchpad\before-8e70d02\database.py
+
+Line #    Mem usage    Increment  Occurrences   Line Contents
+=============================================================
+   116    73.18 MiB   213.45 MiB           3       def find_all(self):
+   117                                                 """Return every record, ordered by id."""
+   118    74.05 MiB     4.43 MiB           3           rows = self.db.execute(f"SELECT * FROM {self.table} ORDER BY {self.id_column}").fetchall()
+   119    74.76 MiB -64429.66 MiB       60453           return [dict(row) for row in rows]
+
+

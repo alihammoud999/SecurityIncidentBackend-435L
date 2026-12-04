@@ -1,0 +1,11 @@
+reports workload (before), best of 3 runs
+Windows 11, Python 3.12.10
+-----------------------------------------
+summary            10 calls     1766.0 ms total   176.601 ms per call
+incidents          10 calls      277.0 ms total    27.701 ms per call
+assets             10 calls      260.1 ms total    26.015 ms per call
+threats            10 calls      416.6 ms total    41.662 ms per call
+vulnerabilities    10 calls      264.5 ms total    26.454 ms per call
+activity           10 calls      966.7 ms total    96.669 ms per call
+analytics          10 calls     2084.8 ms total   208.479 ms per call
+TOTAL              70 calls     6035.8 ms total

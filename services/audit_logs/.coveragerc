@@ -1,0 +1,12 @@
+# Coverage settings for the Security Audit Logging service (Service 5) (used by `make coverage` and `pyb`).
+# Only the service's own code is measured: not its tests, profiling scripts or build file.
+[run]
+branch = True
+omit =
+    */services/audit_logs/tests/*
+    */services/audit_logs/profiling/*
+    */services/audit_logs/build.py
+
+[report]
+show_missing = True
+skip_empty = True

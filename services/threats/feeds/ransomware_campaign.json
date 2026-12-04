@@ -1,0 +1,13 @@
+{
+  "provider": "MockIntel Ransomware Tracker",
+  "generated_at": "2026-12-04T07:30:00Z",
+  "description": "Indicators of an ongoing ransomware campaign; overlaps with the community feed on purpose.",
+  "indicators": [
+    {"type": "ipv4", "value": "185.220.101.45", "confidence": 95, "description": "Also used as ransomware C2 relay"},
+    {"type": "ipv4", "value": "91.215.85.17", "confidence": 93, "description": "Ransomware command-and-control server", "tags": ["c2", "ransomware"]},
+    {"type": "domain", "value": "pay-decrypt-files.top", "confidence": 98, "description": "Ransom payment portal", "tags": ["ransomware"]},
+    {"type": "sha256", "value": "5f2b7a3c9d1e4f60718293a4b5c6d7e8f90123456789abcdef0123456789abcd", "confidence": 88, "description": "Ransomware encryptor binary"},
+    {"type": "yara", "value": "Ransom.LockBit.Variant", "confidence": 85, "description": "YARA rule name for the encryptor family"},
+    {"type": "malware", "value": "Trojan.Emotet.Gen", "confidence": 90, "description": "Initial access via Emotet"}
+  ]
+}
