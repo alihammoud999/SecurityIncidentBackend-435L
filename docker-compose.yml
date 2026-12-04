@@ -1,0 +1,109 @@
+# Runs each of the 9 services in its own container, on its own port.
+#
+#   copy .env.example .env      (then set SECRET_KEY in .env)
+#   docker compose up -d --build                     all 9 services
+#   docker compose up -d --build users assets        only some services
+#   docker compose exec users flask --app app seed-db   create the test accounts (once)
+#   docker compose ps / logs users / stop users / start users / down
+#
+# Every service:
+#   - gets SECRET_KEY and the other settings from .env (nothing secret is in the images)
+#   - stores data in the shared "secdata" volume, so it survives container restarts
+#   - reaches the others by name on the "secnet" network, e.g. http://notifications:5008
+#
+# Each owner points "dockerfile" at their own services/<service>/Dockerfile once it exists.
+
+x-service: &service
+  env_file: .env
+  environment: &service-env
+    HOST: 0.0.0.0
+    DATABASE_PATH: /data/security_system.db
+    USERS_URL: http://users:5001
+    ASSETS_URL: http://assets:5002
+    INCIDENTS_URL: http://incidents:5003
+    THREATS_URL: http://threats:5004
+    AUDIT_LOGS_URL: http://audit-logs:5005
+    REPORTS_URL: http://reports:5006
+    VULNERABILITIES_URL: http://vulnerabilities:5007
+    NOTIFICATIONS_URL: http://notifications:5008
+    PLAYBOOKS_URL: http://playbooks:5009
+  volumes:
+    - secdata:/data
+  networks:
+    - secnet
+  restart: unless-stopped
+
+services:
+  # --- Ali Hammoud -----------------------------------------------------------
+  users:
+    <<: *service
+    build: {context: ., dockerfile: services/users/Dockerfile}
+    image: secsys-users
+    container_name: secsys-users
+    ports: ["5001:5001"]
+
+  assets:
+    <<: *service
+    build: {context: ., dockerfile: services/assets/Dockerfile}
+    image: secsys-assets
+    container_name: secsys-assets
+    ports: ["5002:5002"]
+
+  incidents:
+    <<: *service
+    build: {context: ., dockerfile: services/incidents/Dockerfile}
+    image: secsys-incidents
+    container_name: secsys-incidents
+    ports: ["5003:5003"]
+
+  # --- Karim Zarzour ---------------------------------------------------------
+  threats:
+    <<: *service
+    build: {context: ., dockerfile: docker/service.Dockerfile, args: {SERVICE: threats, PORT: 5004}}
+    image: secsys-threats
+    container_name: secsys-threats
+    ports: ["5004:5004"]
+
+  audit-logs:
+    <<: *service
+    build: {context: ., dockerfile: docker/service.Dockerfile, args: {SERVICE: audit_logs, PORT: 5005}}
+    image: secsys-audit-logs
+    container_name: secsys-audit-logs
+    ports: ["5005:5005"]
+
+  reports:
+    <<: *service
+    build: {context: ., dockerfile: docker/service.Dockerfile, args: {SERVICE: reports, PORT: 5006}}
+    image: secsys-reports
+    container_name: secsys-reports
+    ports: ["5006:5006"]
+
+  # --- Taha Ramadan ----------------------------------------------------------
+  vulnerabilities:
+    <<: *service
+    build: {context: ., dockerfile: docker/service.Dockerfile, args: {SERVICE: vulnerabilities, PORT: 5007}}
+    image: secsys-vulnerabilities
+    container_name: secsys-vulnerabilities
+    ports: ["5007:5007"]
+
+  notifications:
+    <<: *service
+    build: {context: ., dockerfile: docker/service.Dockerfile, args: {SERVICE: notifications, PORT: 5008}}
+    image: secsys-notifications
+    container_name: secsys-notifications
+    ports: ["5008:5008"]
+
+  playbooks:
+    <<: *service
+    build: {context: ., dockerfile: docker/service.Dockerfile, args: {SERVICE: playbooks, PORT: 5009}}
+    image: secsys-playbooks
+    container_name: secsys-playbooks
+    ports: ["5009:5009"]
+
+networks:
+  secnet:
+    name: secnet
+
+volumes:
+  secdata:
+    name: secdata

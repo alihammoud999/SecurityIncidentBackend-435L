@@ -1,0 +1,9 @@
+Users workload (before), best of 3 runs
+Linux 6.18.58.1-microsoft-standard-WSL2, Python 3.12.16
+---------------------------------------
+list_users     20 calls      363.0 ms total    18.152 ms per call
+get_user      400 calls      709.3 ms total     1.773 ms per call
+update_user   150 calls     4698.8 ms total    31.325 ms per call
+register        5 calls      654.1 ms total   130.819 ms per call
+login           5 calls      618.9 ms total   123.781 ms per call
+TOTAL         580 calls     7044.1 ms total

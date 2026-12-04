@@ -14,13 +14,19 @@ from common.responses import get_json_body, success
 from common.validators import (clean_optional_string, clean_string, reject_unknown_fields,
                                reject_unknown_search_params, require_fields, validate_choice, validate_ip,
                                validate_positive_int)
-from database import utc_now
-from services.assets.models import AssetRepository
+from database import create_indexes_on_start, get_db, utc_now
+from services.assets.models import INDEXES_FILE, AssetRepository
 from services.users.models import UserRepository
 
 bp = Blueprint("assets", __name__)
 assets = AssetRepository()
 users = UserRepository()
+create_indexes_on_start(bp, INDEXES_FILE)
+
+# Each change is saved together with its audit log record in ONE commit (commit=False,
+# then get_db().commit()): every commit waits for the disk (profiling showed two commits
+# per request took about half of the service's time), and a change is never saved
+# without its audit record.
 
 REQUIRED_FIELDS = ("asset_name", "asset_type", "ip_address", "department", "owner_id", "criticality_level")
 OPTIONAL_FIELDS = ("operating_system", "location", "status")
@@ -71,9 +77,10 @@ def add_asset():
         "criticality_level": validate_choice(data["criticality_level"], "criticality_level", Severity.ALL),
         "status": validate_choice(data.get("status", AssetStatus.ACTIVE), "status", AssetStatus.ALL),
         "created_date": utc_now(),
-    })
+    }, commit=False)
     log_event("ASSET_CREATED", f"Asset #{asset['asset_id']} '{asset['asset_name']}' created "
-                               f"(criticality {asset['criticality_level']})")
+                               f"(criticality {asset['criticality_level']})", commit=False)
+    get_db().commit()
     return success(assets.find_with_relations(asset["asset_id"]), "Asset created successfully", 201)
 
 
@@ -104,12 +111,14 @@ def update_asset(asset_id):
     if "status" in data:
         changes["status"] = validate_choice(data["status"], "status", AssetStatus.ALL)
 
-    updated = assets.update(asset_id, changes)
+    updated = assets.update(asset_id, changes, commit=False)
     differences = {field: {"old": asset[field], "new": updated[field]}
                    for field in changes if asset[field] != updated[field]}
     log_event("ASSET_UPDATED", f"Asset #{asset_id} '{updated['asset_name']}' updated: "
                                + (", ".join(f"{field} '{d['old']}' -> '{d['new']}'"
-                                            for field, d in differences.items()) or "no changes"))
+                                            for field, d in differences.items()) or "no changes"),
+              commit=False)
+    get_db().commit()
     return success({"asset": assets.find_with_relations(asset_id), "changes": differences},
                    "Asset updated successfully")
 
@@ -125,8 +134,10 @@ def delete_asset(asset_id):
     Responses: ``200`` deleted, ``403`` not admin, ``404`` not found.
     """
     asset = _get_asset_or_404(asset_id)
-    assets.delete(asset_id)
-    log_event("ASSET_DELETED", f"Asset #{asset_id} '{asset['asset_name']}' deleted", severity=LogSeverity.WARNING)
+    assets.delete(asset_id, commit=False)
+    log_event("ASSET_DELETED", f"Asset #{asset_id} '{asset['asset_name']}' deleted", severity=LogSeverity.WARNING,
+              commit=False)
+    get_db().commit()
     return success(message=f"Asset '{asset['asset_name']}' deleted successfully")
 
 

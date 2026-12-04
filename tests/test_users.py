@@ -113,3 +113,21 @@ def test_database_constraint_violation_returns_409(app):
     response = app.test_client().get("/raise-integrity-error")
     assert response.status_code == 409
     assert response.get_json() == {"status": "error", "message": "The request conflicts with existing data"}
+
+
+def test_user_created_log_names_the_acting_user(client, app, login):
+    new_user = {"full_name": "New Person", "username": "nperson", "email": "nperson@example.com",
+                "password": "Str0ng!Pass", "department": "Finance", "role": "employee"}
+    assert client.post("/users/register", json=new_user).status_code == 201
+    analyst = {**new_user, "username": "nanalyst", "email": "nanalyst@example.com", "role": "analyst"}
+    assert client.post("/users/register", json=analyst, headers=login("admin")).status_code == 201
+    employee = {**new_user, "username": "nemployee", "email": "nemployee@example.com"}
+    assert client.post("/users/register", json=employee, headers=login("admin")).status_code == 201
+    bad_token = {"Authorization": "Bearer not-a-token"}
+    assert client.post("/users/register", json={**new_user, "username": "nbadtoken", "email": "nbad@example.com"}, headers=bad_token).status_code == 401
+    with app.app_context():
+        rows = get_db().execute("SELECT username, user_id FROM logs WHERE action = 'USER_CREATED' "
+                                "ORDER BY log_id").fetchall()
+    # self-registration is linked to the new account; accounts an admin creates (any role) to the admin
+    assert [row[0] for row in rows] == ["nperson", "admin", "admin"]
+    assert [row[1] for row in rows] == [_user_id(app, "nperson"), _user_id(app, "admin"), _user_id(app, "admin")]

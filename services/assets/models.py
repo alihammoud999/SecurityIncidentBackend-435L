@@ -1,6 +1,11 @@
 """Data access for the ``assets`` table."""
 
-from database import Repository, row_to_dict
+import os
+
+from database import Repository, is_storable_id, row_to_dict
+
+#: SQL file with this service's indexes, created when the service starts.
+INDEXES_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "indexes.sql")
 
 #: Asset columns plus the owner's username and full name.
 ASSETS_WITH_OWNER = """
@@ -27,6 +32,8 @@ class AssetRepository(Repository):
         :return: The asset, or ``None`` if it does not exist
         :rtype: dict
         """
+        if not is_storable_id(asset_id):      # e.g. /assets/99999999999999999999 cannot exist
+            return None
         asset = row_to_dict(self.db.execute(ASSETS_WITH_OWNER + " WHERE a.asset_id = ?", (asset_id,)).fetchone())
         if asset is None:
             return None

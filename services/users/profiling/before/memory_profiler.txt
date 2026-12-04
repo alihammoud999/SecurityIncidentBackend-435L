@@ -1,0 +1,33 @@
+Process memory during the Users workload (before), sampled every 10 ms
+  start:    42.39 MiB
+  peak:     76.50 MiB  (+34.11 MiB)
+  end:      44.46 MiB  (+2.07 MiB)
+  samples: 709
+
+Line-by-line memory of GET /users with 2004 users (3 calls)
+Filename: /app/services/users/routes.py
+
+Line #    Mem usage    Increment  Occurrences   Line Contents
+=============================================================
+   210    44.87 MiB    44.50 MiB           3   @bp.route("/users", methods=["GET"])
+   211                                         @author("Ali Hammoud")
+   212                                         @require_roles(Role.ADMIN, Role.AUDITOR)
+   213                                         def get_all_users():
+   214                                             """Retrieve All Users.
+   215                                         
+   216                                             Returns a list of user objects (password hashes are never returned).
+   217                                             """
+   218    44.87 MiB   134.28 MiB        6030       all_users = [UserRepository.to_public(user) for user in users.find_all()]
+   219    44.87 MiB     0.32 MiB           3       return success(all_users, f"{len(all_users)} user(s) found")
+
+
+Filename: /app/database.py
+
+Line #    Mem usage    Increment  Occurrences   Line Contents
+=============================================================
+   116    44.87 MiB   134.23 MiB           3       def find_all(self):
+   117                                                 """Return every record, ordered by id."""
+   118    44.87 MiB     0.01 MiB           3           rows = self.db.execute(f"SELECT * FROM {self.table} ORDER BY {self.id_column}").fetchall()
+   119    44.87 MiB     0.00 MiB        6030           return [dict(row) for row in rows]
+
+
