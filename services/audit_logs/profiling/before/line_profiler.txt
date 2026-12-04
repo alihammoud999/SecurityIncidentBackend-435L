@@ -1,0 +1,241 @@
+line_profiler on the audit_logs workload (before); times in milliseconds
+
+Timer unit: 0.001 s
+
+Total time: 3.0216 s
+File: C:\Users\zarzo\OneDrive\Documents\SecurityIncidentBackend-435L\services\audit_logs\routes.py
+Function: search_logs at line 148
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   148                                           @bp.route("/logs/search", methods=["GET"])
+   149                                           @author(DEVELOPER)
+   150                                           @require_roles(Role.ADMIN, Role.AUDITOR, Role.ANALYST)
+   151                                           def search_logs():
+   152                                               """Search Logs.
+   153                                           
+   154                                               Query parameters (all optional, combined with AND):
+   155                                               ``user_id`` and ``username`` (exact), ``action`` (case-insensitive partial match,
+   156                                               so ``LOGIN`` finds ``LOGIN_SUCCESS`` and ``LOGIN_FAILED``), ``severity_level`` and
+   157                                               ``related_service`` (exact, validated), ``date`` (one whole day, ``2026-10-20``) or a
+   158                                               range with ``date_from`` / ``date_to``.
+   159                                               Responses: ``200`` matching records (empty list if none), ``400`` unknown or invalid parameter.
+   160                                               """
+   161       400         34.4      0.1      1.1      args = request.args
+   162       400          5.7      0.0      0.2      reject_unknown_fields(args, SEARCH_PARAMETERS)
+   163       400          0.2      0.0      0.0      exact, partial = {}, {}
+   164       400          0.5      0.0      0.0      if "user_id" in args:
+   165       150          1.6      0.0      0.1          exact["user_id"] = _user_id_parameter(args["user_id"])
+   166       400          0.3      0.0      0.0      if "username" in args:
+   167       100          1.5      0.0      0.0          exact["username"] = clean_string(args["username"], "username", max_length=30)
+   168       400          0.2      0.0      0.0      if "action" in args:
+   169       100          0.8      0.0      0.0          partial["action"] = clean_string(args["action"], "action", max_length=100)
+   170       400          0.3      0.0      0.0      if "severity_level" in args:
+   171       150          1.1      0.0      0.0          exact["severity_level"] = validate_choice(args["severity_level"], "severity_level", LogSeverity.ALL)
+   172       400          0.2      0.0      0.0      if "related_service" in args:
+   173                                                   exact["related_service"] = validate_choice(args["related_service"], "related_service", _service_names())
+   174                                           
+   175       400          0.3      0.0      0.0      if "date" in args and ("date_from" in args or "date_to" in args):
+   176                                                   raise ValidationError("Use either 'date' or 'date_from'/'date_to', not both")
+   177       400          0.2      0.0      0.0      date_from = date_to = None
+   178       400          0.2      0.0      0.0      if "date" in args:
+   179        75          4.2      0.1      0.1          date_from = _timestamp_bound(args["date"], "date")
+   180        75          2.5      0.0      0.1          date_to = _timestamp_bound(args["date"], "date", end_of_day=True)
+   181       400          0.2      0.0      0.0      if "date_from" in args:
+   182        75          4.1      0.1      0.1          date_from = _timestamp_bound(args["date_from"], "date_from")
+   183       400          0.2      0.0      0.0      if "date_to" in args:
+   184        75          2.5      0.0      0.1          date_to = _timestamp_bound(args["date_to"], "date_to", end_of_day=True)
+   185       400          0.3      0.0      0.0      if date_from and date_to and date_from > date_to:
+   186                                                   raise ValidationError("'date_from' must be before 'date_to'")
+   187                                           
+   188       800       2609.9      3.3     86.4      results = logs.search(exact=exact, partial=partial, date_from=date_from, date_to=date_to,
+   189       400          0.2      0.0      0.0                            date_column="timestamp")
+   190       400          1.3      0.0      0.0      message = f"{len(results)} log record(s) matched" if results else "No log records matched the search"
+   191       400        348.5      0.9     11.5      return success(results, message)
+
+Total time: 1.12207 s
+File: C:\Users\zarzo\OneDrive\Documents\SecurityIncidentBackend-435L\services\audit_logs\routes.py
+Function: get_logs_by_user at line 222
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   222                                           @bp.route("/logs/user/<int:user_id>", methods=["GET"])
+   223                                           @author(DEVELOPER)
+   224                                           @require_roles(Role.ADMIN, Role.AUDITOR)
+   225                                           def get_logs_by_user(user_id):
+   226                                               """Retrieve Logs By User.
+   227                                           
+   228                                               Returns every log whose ``user_id`` matches, oldest first.
+   229                                               Responses: ``200`` the user's logs (an empty list if they have none),
+   230                                               ``404`` no user with this id.
+   231                                               """
+   232       200         19.8      0.1      1.8      user = _find_user_or_404(user_id)
+   233       200       1018.6      5.1     90.8      user_logs = logs.find_by_user(user_id)
+   234       200          0.8      0.0      0.1      message = (f"{len(user_logs)} log record(s) found for user '{user['username']}'" if user_logs
+   235                                                          else f"No log records found for user '{user['username']}'")
+   236       200         82.8      0.4      7.4      return success(user_logs, message)
+
+Total time: 1.09551 s
+File: C:\Users\zarzo\OneDrive\Documents\SecurityIncidentBackend-435L\services\audit_logs\routes.py
+Function: create_log at line 87
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+    87                                           @bp.route("/logs", methods=["POST"])
+    88                                           @author(DEVELOPER)
+    89                                           @require_roles(Role.ADMIN)
+    90                                           def create_log():
+    91                                               """Create Log Record.
+    92                                           
+    93                                               Request body: ``user_id, action, description, severity_level, related_service``.
+    94                                               ``user_id`` must be an existing user (their username is saved with the log, so it
+    95                                               survives if the user is later deleted); ``related_service`` must be one of the
+    96                                               system's services. The timestamp is set by the server.
+    97                                               Responses: ``201`` created, ``400`` validation error, ``403`` not allowed, ``404`` user not found.
+    98                                               """
+    99       150         32.0      0.2      2.9      data = get_json_body()
+   100       150          0.1      0.0      0.0      fields = ("user_id", "action", "description", "severity_level", "related_service")
+   101       150          1.6      0.0      0.1      reject_unknown_fields(data, fields)
+   102       150          1.7      0.0      0.2      require_fields(data, fields)
+   103                                           
+   104       150         16.4      0.1      1.5      user = _find_user_or_404(validate_positive_int(data["user_id"], "user_id"))
+   105       150          1.5      0.0      0.1      action = clean_string(data["action"], "action", max_length=100).upper()
+   106       150          0.5      0.0      0.0      if not ACTION_PATTERN.match(action):
+   107                                                   raise ValidationError("'action' must start with a letter and contain only letters, digits, "
+   108                                                                         "'_', '.', ':' or '-' (no spaces), e.g. MANUAL_REVIEW")
+   109                                           
+   110       300       1005.2      3.4     91.8      log = logs.insert({
+   111       150          0.1      0.0      0.0          "user_id": user["user_id"],
+   112       150          0.1      0.0      0.0          "username": user["username"],
+   113       150          0.1      0.0      0.0          "action": action,
+   114       150          0.8      0.0      0.1          "description": clean_string(data["description"], "description", max_length=1000),
+   115       150          4.5      0.0      0.4          "timestamp": utc_now(),
+   116       150          0.6      0.0      0.1          "severity_level": validate_choice(data["severity_level"], "severity_level", LogSeverity.ALL),
+   117       150          0.6      0.0      0.1          "related_service": validate_choice(data["related_service"], "related_service", _service_names()),
+   118                                               })
+   119       150          2.1      0.0      0.2      g.audit_logged = True  # This record is the log; no extra automatic entry needed.
+   120       150         27.5      0.2      2.5      return success(log, "Log record created successfully", 201)
+
+Total time: 0.47908 s
+File: C:\Users\zarzo\OneDrive\Documents\SecurityIncidentBackend-435L\services\audit_logs\routes.py
+Function: get_all_logs at line 123
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   123                                           @bp.route("/logs", methods=["GET"])
+   124                                           @author(DEVELOPER)
+   125                                           @require_roles(Role.ADMIN, Role.AUDITOR)
+   126                                           def get_all_logs():
+   127                                               """Retrieve All Logs.
+   128                                           
+   129                                               Returns every audit record, oldest first: who (``user_id``, ``username``), what
+   130                                               (``action``, ``description``), when (``timestamp``), how serious (``severity_level``)
+   131                                               and where (``related_service``).
+   132                                               """
+   133         5        335.1     67.0     70.0      all_logs = logs.find_all()
+   134         5        143.9     28.8     30.0      return success(all_logs, f"{len(all_logs)} log record(s) found")
+
+Total time: 1.0178 s
+File: C:\Users\zarzo\OneDrive\Documents\SecurityIncidentBackend-435L\services\audit_logs\models.py
+Function: LogRepository.find_by_user at line 19
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+    19                                               def find_by_user(self, user_id):
+    20                                                   """Return every log recorded for ``user_id``, oldest first (empty list if none)."""
+    21       200       1017.8      5.1    100.0          return self.search(exact={"user_id": user_id})
+
+Total time: 3.62018 s
+File: C:\Users\zarzo\OneDrive\Documents\SecurityIncidentBackend-435L\database.py
+Function: Repository.search at line 126
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   126                                               def search(self, exact=None, partial=None, date_from=None, date_to=None, date_column=None):
+   127                                                   """Search records.
+   128                                           
+   129                                                   :param exact: ``{column: value}`` pairs that must match exactly
+   130                                                   :type exact: dict
+   131                                                   :param partial: ``{column: text}`` pairs matched case-insensitively with ``LIKE %text%``
+   132                                                   :type partial: dict
+   133                                                   :param date_from: Keep records whose ``date_column`` is ``>=`` this ISO date
+   134                                                   :param date_to: Keep records whose ``date_column`` is ``<=`` this ISO date
+   135                                                   :param date_column: Column used by ``date_from`` / ``date_to``
+   136                                                   :return: List of matching records
+   137                                                   :rtype: list[dict]
+   138                                                   """
+   139       600          0.6      0.0      0.0          exact = exact or {}
+   140       600          0.4      0.0      0.0          partial = partial or {}
+   141       600          7.0      0.0      0.2          self._check_columns(list(exact) + list(partial) + ([date_column] if date_column else []))
+   142                                           
+   143       600          0.4      0.0      0.0          conditions, params = [], []
+   144      1200          1.3      0.0      0.0          for column, value in exact.items():
+   145       600          0.6      0.0      0.0              conditions.append(f"{column} = ?")
+   146       600          0.3      0.0      0.0              params.append(value)
+   147       700          0.6      0.0      0.0          for column, value in partial.items():
+   148       100          0.1      0.0      0.0              conditions.append(f"{column} LIKE ? COLLATE NOCASE")
+   149       100          0.1      0.0      0.0              params.append(f"%{value}%")
+   150       600          0.4      0.0      0.0          if date_column and date_from:
+   151       150          0.2      0.0      0.0              conditions.append(f"{date_column} >= ?")
+   152       150          0.1      0.0      0.0              params.append(date_from)
+   153       600          0.3      0.0      0.0          if date_column and date_to:
+   154       150          0.1      0.0      0.0              conditions.append(f"{date_column} <= ?")
+   155       150          0.1      0.0      0.0              params.append(date_to)
+   156                                           
+   157       600          0.6      0.0      0.0          query = f"SELECT * FROM {self.table}"
+   158       600          0.3      0.0      0.0          if conditions:
+   159       600          1.1      0.0      0.0              query += " WHERE " + " AND ".join(conditions)
+   160       600          0.6      0.0      0.0          query += f" ORDER BY {self.id_column}"
+   161       600       3605.1      6.0     99.6          return [dict(row) for row in self.db.execute(query, params).fetchall()]
+
+Total time: 0.32804 s
+File: C:\Users\zarzo\OneDrive\Documents\SecurityIncidentBackend-435L\database.py
+Function: Repository.find_all at line 116
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   116                                               def find_all(self):
+   117                                                   """Return every record, ordered by id."""
+   118         5        201.1     40.2     61.3          rows = self.db.execute(f"SELECT * FROM {self.table} ORDER BY {self.id_column}").fetchall()
+   119         5        127.0     25.4     38.7          return [dict(row) for row in rows]
+
+Total time: 2.96131 s
+File: C:\Users\zarzo\OneDrive\Documents\SecurityIncidentBackend-435L\common\auth.py
+Function: authenticate at line 77
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+    77                                           def authenticate():
+    78                                               """Identify the user making the request and store it in ``g.current_user``.
+    79                                           
+    80                                               :return: The authenticated user (without the password hash)
+    81                                               :rtype: dict
+    82                                               :raises AuthenticationError: If the token is missing/invalid/expired or the account is not active
+    83                                               """
+    84      1055         11.8      0.0      0.4      if g.get("current_user"):
+    85                                                   return g.current_user
+    86                                           
+    87      1055         20.4      0.0      0.7      token = _read_bearer_token()
+    88      1055          0.5      0.0      0.0      if token is None:
+    89                                                   _reject_authentication("Missing authentication token. Log in and send 'Authorization: Bearer <token>'")
+    90      1055          0.5      0.0      0.0      try:
+    91      1055        550.9      0.5     18.6          payload = jwt.decode(token, current_app.config["SECRET_KEY"], algorithms=[TOKEN_ALGORITHM])
+    92                                               except jwt.ExpiredSignatureError:
+    93                                                   _reject_authentication("Authentication token has expired. Please log in again")
+    94                                               except jwt.InvalidTokenError:
+    95                                                   _reject_authentication("Invalid authentication token")
+    96                                           
+    97      3165       2334.3      0.7     78.8      row = get_db().execute(
+    98      1055          0.8      0.0      0.0          "SELECT user_id, full_name, username, email, department, role, account_status"
+    99                                                   " FROM users WHERE user_id = ?",
+   100      1055          2.0      0.0      0.1          (int(payload["sub"]),),
+   101      1055         11.4      0.0      0.4      ).fetchone()
+   102      1055          9.4      0.0      0.3      user = row_to_dict(row)
+   103      1055          0.6      0.0      0.0      if user is None:
+   104                                                   _reject_authentication("User account no longer exists")
+   105      1055          1.4      0.0      0.0      if user["account_status"] != AccountStatus.ACTIVE:
+   106                                                   _reject_authentication(f"User account is {user['account_status'].lower()}", user)
+   107                                           
+   108      1055         15.4      0.0      0.5      g.current_user = user
+   109      1055          1.8      0.0      0.1      return user
+

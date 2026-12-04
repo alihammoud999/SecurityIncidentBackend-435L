@@ -1,0 +1,78 @@
+===== Top 30 functions by cumulative time (before) =====
+         1708697 function calls (1701027 primitive calls) in 10.594 seconds
+
+   Ordered by: cumulative time
+   List reduced from 492 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.001    0.001   10.594   10.594 workload.py:81(run)
+        6    0.015    0.002   10.590    1.765 workload.py:86(timed)
+      940    0.012    0.000   10.573    0.011 testing.py:204(open)
+      940    0.008    0.000   10.228    0.011 test.py:1062(open)
+      940    0.011    0.000   10.196    0.011 test.py:984(run_wsgi_app)
+      940    0.013    0.000    9.936    0.011 test.py:1230(run_wsgi_app)
+      940    0.009    0.000    9.870    0.011 app.py:1529(__call__)
+      940    0.010    0.000    9.861    0.010 app.py:1479(wsgi_app)
+      940    0.007    0.000    7.233    0.008 app.py:904(full_dispatch_request)
+      940    0.006    0.000    6.383    0.007 app.py:879(dispatch_request)
+      940    0.029    0.000    6.362    0.007 auth.py:154(wrapped)
+      940    0.019    0.000    2.523    0.003 auth.py:77(authenticate)
+      610    2.522    0.004    2.522    0.004 {method 'commit' of 'sqlite3.Connection' objects}
+      940    0.009    0.000    2.261    0.002 ctx.py:406(pop)
+      940    0.008    0.000    2.227    0.002 ctx.py:256(pop)
+      940    0.010    0.000    2.215    0.002 app.py:1360(do_teardown_appcontext)
+      940    0.005    0.000    2.192    0.002 database.py:33(close_db)
+      940    2.183    0.002    2.183    0.002 {method 'close' of 'sqlite3.Connection' objects}
+     3730    1.754    0.000    1.754    0.000 {method 'execute' of 'sqlite3.Connection' objects}
+      150    0.004    0.000    1.438    0.010 routes.py:58(add_threat)
+      150    0.003    0.000    1.298    0.009 routes.py:143(update_threat)
+      150    0.003    0.000    1.026    0.007 database.py:163(insert)
+      310    0.007    0.000    0.880    0.003 audit.py:21(log_event)
+      940    0.005    0.000    0.827    0.001 app.py:922(finalize_request)
+      940    0.042    0.000    0.807    0.001 app.py:1298(process_response)
+      150    0.002    0.000    0.753    0.005 database.py:182(update)
+      940    0.014    0.000    0.616    0.001 signature.py:30(add_developer_to_body)
+     3090    0.023    0.000    0.603    0.000 database.py:16(get_db)
+      200    0.005    0.000    0.566    0.003 routes.py:116(search_threats)
+     3130    0.016    0.000    0.553    0.000 provider.py:166(dumps)
+
+
+===== Top 30 functions by tottime time (before) =====
+         1708697 function calls (1701027 primitive calls) in 10.594 seconds
+
+   Ordered by: internal time
+   List reduced from 492 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+      610    2.522    0.004    2.522    0.004 {method 'commit' of 'sqlite3.Connection' objects}
+      940    2.183    0.002    2.183    0.002 {method 'close' of 'sqlite3.Connection' objects}
+     3730    1.754    0.000    1.754    0.000 {method 'execute' of 'sqlite3.Connection' objects}
+      940    0.502    0.001    0.529    0.001 {built-in method _sqlite3.connect}
+     3130    0.496    0.000    0.496    0.000 encoder.py:205(iterencode)
+      380    0.363    0.001    0.363    0.001 {method 'fetchall' of 'sqlite3.Cursor' objects}
+     4080    0.274    0.000    0.283    0.000 decoder.py:344(raw_decode)
+      350    0.123    0.000    0.415    0.001 database.py:126(search)
+       30    0.108    0.004    0.257    0.009 database.py:116(find_all)
+   192859    0.058    0.000    0.073    0.000 {built-in method builtins.isinstance}
+      940    0.042    0.000    0.807    0.001 app.py:1298(process_response)
+    30010    0.040    0.000    0.100    0.000 local.py:310(__get__)
+     3760    0.033    0.000    0.067    0.000 {built-in method builtins.any}
+   179870    0.032    0.000    0.032    0.000 api_jws.py:341(<genexpr>)
+       10    0.032    0.003    0.042    0.004 feed.py:211(import_feed)
+    30950    0.031    0.000    0.042    0.000 local.py:515(_get_current_object)
+      940    0.029    0.000    6.362    0.007 auth.py:154(wrapped)
+33650/31770    0.026    0.000    0.035    0.000 {method 'encode' of 'str' objects}
+      940    0.026    0.000    0.105    0.000 test.py:671(get_environ)
+24410/22530    0.024    0.000    0.035    0.000 {method 'decode' of 'bytes' objects}
+     3090    0.023    0.000    0.603    0.000 database.py:16(get_db)
+    17340    0.021    0.000    0.048    0.000 structures.py:22(iter_multi_items)
+    30010    0.021    0.000    0.021    0.000 local.py:293(bind_f)
+     1880    0.021    0.000    0.146    0.000 urls.py:61(uri_to_iri)
+    12220    0.019    0.000    0.031    0.000 parse.py:205(_hostinfo)
+      940    0.019    0.000    2.523    0.003 auth.py:77(authenticate)
+     1880    0.019    0.000    0.046    0.000 request.py:125(__init__)
+    13270    0.018    0.000    0.018    0.000 {method 'search' of 're.Pattern' objects}
+    51740    0.018    0.000    0.018    0.000 {method 'get' of 'dict' objects}
+     4380    0.018    0.000    0.036    0.000 headers.py:388(set)
+
+

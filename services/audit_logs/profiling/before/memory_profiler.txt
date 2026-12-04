@@ -1,0 +1,35 @@
+Process memory during the audit_logs workload (before), sampled every 10 ms
+  start:    55.43 MiB
+  peak:     90.79 MiB  (+35.36 MiB)
+  end:      65.28 MiB  (+9.85 MiB)
+  samples: 721
+
+Line-by-line memory of GET /logs with 20000 records (3 calls)
+Filename: C:\Users\zarzo\OneDrive\Documents\SecurityIncidentBackend-435L\services\audit_logs\routes.py
+
+Line #    Mem usage    Increment  Occurrences   Line Contents
+=============================================================
+   123    72.66 MiB    44.06 MiB           3   @bp.route("/logs", methods=["GET"])
+   124                                         @author(DEVELOPER)
+   125                                         @require_roles(Role.ADMIN, Role.AUDITOR)
+   126                                         def get_all_logs():
+   127                                             """Retrieve All Logs.
+   128                                         
+   129                                             Returns every audit record, oldest first: who (``user_id``, ``username``), what
+   130                                             (``action``, ``description``), when (``timestamp``), how serious (``severity_level``)
+   131                                             and where (``related_service``).
+   132                                             """
+   133    76.16 MiB   225.73 MiB           3       all_logs = logs.find_all()
+   134    83.18 MiB    22.66 MiB           3       return success(all_logs, f"{len(all_logs)} log record(s) found")
+
+
+Filename: C:\Users\zarzo\OneDrive\Documents\SecurityIncidentBackend-435L\database.py
+
+Line #    Mem usage    Increment  Occurrences   Line Contents
+=============================================================
+   116    72.66 MiB   210.43 MiB           3       def find_all(self):
+   117                                                 """Return every record, ordered by id."""
+   118    73.63 MiB     5.09 MiB           3           rows = self.db.execute(f"SELECT * FROM {self.table} ORDER BY {self.id_column}").fetchall()
+   119    76.16 MiB -64965.63 MiB       60453           return [dict(row) for row in rows]
+
+
