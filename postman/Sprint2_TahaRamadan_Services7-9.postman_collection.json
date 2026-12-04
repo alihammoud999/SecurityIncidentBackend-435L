@@ -1,0 +1,1776 @@
+{
+  "info": {
+    "name": "Sprint 2 - Services 7-9 - Taha Ramadan",
+    "description": "Sprint 2 Postman collection for Services 7, 8 and 9 (Taha Ramadan): HTTP status codes (Req 5) and the three enhancements (Req 6).\n\n1. docker compose -f docker-compose.taha.yml up -d\n2. Run '0. Setup' once (logs in all 4 roles on the core container).\n3. Some requests need a container setting first (fault demo, read-only database, provider down, a stopped service); each request's description says which.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0. Setup - Log in as each role",
+      "description": "",
+      "item": [
+        {
+          "name": "Login as admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code < 300) {",
+                  "    pm.collectionVariables.set('adminToken', pm.response.json().data.token);",
+                  "    pm.collectionVariables.set('adminId', pm.response.json().data.user.user_id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{coreUrl}}/users/login",
+            "description": "Logs in the seeded 'admin' account on the core container (port 5000) and saves its token.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"admin\",\n    \"password\": \"Passw0rd!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login as analyst",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code < 300) {",
+                  "    pm.collectionVariables.set('analystToken', pm.response.json().data.token);",
+                  "    pm.collectionVariables.set('analystId', pm.response.json().data.user.user_id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{coreUrl}}/users/login",
+            "description": "Logs in the seeded 'analyst' account on the core container (port 5000) and saves its token.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"analyst\",\n    \"password\": \"Passw0rd!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login as employee",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code < 300) {",
+                  "    pm.collectionVariables.set('employeeToken', pm.response.json().data.token);",
+                  "    pm.collectionVariables.set('employeeId', pm.response.json().data.user.user_id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{coreUrl}}/users/login",
+            "description": "Logs in the seeded 'employee' account on the core container (port 5000) and saves its token.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"employee\",\n    \"password\": \"Passw0rd!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login as auditor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code < 300) {",
+                  "    pm.collectionVariables.set('auditorToken', pm.response.json().data.token);",
+                  "    pm.collectionVariables.set('auditorId', pm.response.json().data.user.user_id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{coreUrl}}/users/login",
+            "description": "Logs in the seeded 'auditor' account on the core container (port 5000) and saves its token.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"auditor\",\n    \"password\": \"Passw0rd!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Service 7 - Vulnerability Management (Taha Ramadan)",
+      "description": "",
+      "item": [
+        {
+          "name": "Req 5 - HTTP status codes",
+          "description": "",
+          "item": [
+            {
+              "name": "201 Created - Add vulnerability (Critical, alerts the admin)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                      "if (pm.response.code < 300) {",
+                      "    pm.collectionVariables.set('vulnId', pm.response.json().data.vulnerability_id);",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{vulnUrl}}/vulnerabilities",
+                "description": "Valid request. A Critical vulnerability also sends a Vulnerability Alert through the Notification service.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"title\": \"PAN-OS GlobalProtect command injection\",\n    \"description\": \"Unauthenticated OS command injection in the GlobalProtect gateway of the perimeter firewall\",\n    \"cve_identifier\": \"CVE-2024-3400\",\n    \"cvss_score\": 10.0,\n    \"severity_level\": \"Critical\",\n    \"affected_asset_id\": 1,\n    \"discovery_source\": \"Vendor security advisory\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "400 Bad Request - CVSS score out of range",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                      "pm.test('Error body has status and message', () => {",
+                      "    const json = pm.response.json();",
+                      "    pm.expect(json.status).to.eql('error');",
+                      "    pm.expect(json.message).to.be.a('string');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{vulnUrl}}/vulnerabilities",
+                "description": "cvss_score must be between 0 and 10.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"title\": \"PAN-OS GlobalProtect command injection\",\n    \"description\": \"Unauthenticated OS command injection in the GlobalProtect gateway of the perimeter firewall\",\n    \"cve_identifier\": \"CVE-2024-9999\",\n    \"cvss_score\": 15,\n    \"severity_level\": \"Critical\",\n    \"affected_asset_id\": 1,\n    \"discovery_source\": \"Vendor security advisory\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "401 Unauthorized - No token",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 401', () => pm.response.to.have.status(401));",
+                      "pm.test('Error body has status and message', () => {",
+                      "    const json = pm.response.json();",
+                      "    pm.expect(json.status).to.eql('error');",
+                      "    pm.expect(json.message).to.be.a('string');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{vulnUrl}}/vulnerabilities",
+                "description": "No Authorization header.",
+                "auth": {
+                  "type": "noauth"
+                }
+              }
+            },
+            {
+              "name": "403 Forbidden - Employee adds a vulnerability",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 403', () => pm.response.to.have.status(403));",
+                      "pm.test('Error body has status and message', () => {",
+                      "    const json = pm.response.json();",
+                      "    pm.expect(json.status).to.eql('error');",
+                      "    pm.expect(json.message).to.be.a('string');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{vulnUrl}}/vulnerabilities",
+                "description": "Only the Security Administrator can add vulnerabilities.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{employeeToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"title\": \"PAN-OS GlobalProtect command injection\",\n    \"description\": \"Unauthenticated OS command injection in the GlobalProtect gateway of the perimeter firewall\",\n    \"cve_identifier\": \"CVE-2024-1111\",\n    \"cvss_score\": 10.0,\n    \"severity_level\": \"Critical\",\n    \"affected_asset_id\": 1,\n    \"discovery_source\": \"Vendor security advisory\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "404 Not Found - Unknown vulnerability id",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 404', () => pm.response.to.have.status(404));",
+                      "pm.test('Error body has status and message', () => {",
+                      "    const json = pm.response.json();",
+                      "    pm.expect(json.status).to.eql('error');",
+                      "    pm.expect(json.message).to.be.a('string');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{vulnUrl}}/vulnerabilities/99999",
+                "description": "",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "500 Internal Server Error - Fault demo",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 500', () => pm.response.to.have.status(500));",
+                      "pm.test('Error body has status and message', () => {",
+                      "    const json = pm.response.json();",
+                      "    pm.expect(json.status).to.eql('error');",
+                      "    pm.expect(json.message).to.be.a('string');",
+                      "});",
+                      "pm.test('No stack trace or exception text is returned', () => {",
+                      "    const text = pm.response.text();",
+                      "    pm.expect(text).to.not.include('Traceback');",
+                      "    pm.expect(text).to.not.include('RuntimeError');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{vulnUrl}}/vulnerabilities/fault-demo",
+                "description": "Needs ENABLE_FAULT_DEMO=1 on the container. Shows that an unexpected error returns a safe 500 body.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "503 Service Unavailable - Database is read-only",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 503', () => pm.response.to.have.status(503));",
+                      "pm.test('Error body has status and message', () => {",
+                      "    const json = pm.response.json();",
+                      "    pm.expect(json.status).to.eql('error');",
+                      "    pm.expect(json.message).to.be.a('string');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{vulnUrl}}/vulnerabilities",
+                "description": "Run with the secdata volume mounted read-only (see the report). Writes cannot be saved, so the service answers 503 instead of 500.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"title\": \"Citrix Bleed session token leak\",\n    \"description\": \"Buffer over-read in NetScaler ADC leaks session tokens\",\n    \"cve_identifier\": \"CVE-2023-4966\",\n    \"cvss_score\": 9.4,\n    \"severity_level\": \"Critical\",\n    \"affected_asset_id\": 1,\n    \"discovery_source\": \"Nessus Vulnerability Scan\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Service 8 - Notification and Alert Management (Taha Ramadan)",
+      "description": "",
+      "item": [
+        {
+          "name": "Req 5 - HTTP status codes",
+          "description": "",
+          "item": [
+            {
+              "name": "400 Bad Request - Invalid severity level",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                      "pm.test('Error body has status and message', () => {",
+                      "    const json = pm.response.json();",
+                      "    pm.expect(json.status).to.eql('error');",
+                      "    pm.expect(json.message).to.be.a('string');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{notifUrl}}/notifications",
+                "description": "",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"user_id\": 2,\n    \"title\": \"Suspicious login\",\n    \"message\": \"New sign-in from an unknown device\",\n    \"notification_type\": \"Security Alert\",\n    \"severity_level\": \"Extreme\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "401 Unauthorized - Invalid token",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 401', () => pm.response.to.have.status(401));",
+                      "pm.test('Error body has status and message', () => {",
+                      "    const json = pm.response.json();",
+                      "    pm.expect(json.status).to.eql('error');",
+                      "    pm.expect(json.message).to.be.a('string');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{notifUrl}}/notifications/user/1",
+                "description": "The token is not a valid JWT signed with SECRET_KEY.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{invalidToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "403 Forbidden - Employee creates a notification",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 403', () => pm.response.to.have.status(403));",
+                      "pm.test('Error body has status and message', () => {",
+                      "    const json = pm.response.json();",
+                      "    pm.expect(json.status).to.eql('error');",
+                      "    pm.expect(json.message).to.be.a('string');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{notifUrl}}/notifications",
+                "description": "",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{employeeToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"user_id\": 1,\n    \"title\": \"Test\",\n    \"message\": \"Test\",\n    \"notification_type\": \"System Notification\",\n    \"severity_level\": \"Low\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "404 Not Found - Recipient user does not exist",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 404', () => pm.response.to.have.status(404));",
+                      "pm.test('Error body has status and message', () => {",
+                      "    const json = pm.response.json();",
+                      "    pm.expect(json.status).to.eql('error');",
+                      "    pm.expect(json.message).to.be.a('string');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{notifUrl}}/notifications",
+                "description": "",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"user_id\": 9999,\n    \"title\": \"Patch window tonight\",\n    \"message\": \"Servers will reboot at 23:00\",\n    \"notification_type\": \"System Notification\",\n    \"severity_level\": \"Low\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "500 Internal Server Error - Fault demo",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 500', () => pm.response.to.have.status(500));",
+                      "pm.test('Error body has status and message', () => {",
+                      "    const json = pm.response.json();",
+                      "    pm.expect(json.status).to.eql('error');",
+                      "    pm.expect(json.message).to.be.a('string');",
+                      "});",
+                      "pm.test('No stack trace or exception text is returned', () => {",
+                      "    const text = pm.response.text();",
+                      "    pm.expect(text).to.not.include('Traceback');",
+                      "    pm.expect(text).to.not.include('RuntimeError');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{notifUrl}}/notifications/fault-demo",
+                "description": "Needs ENABLE_FAULT_DEMO=1 on the container.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "503 Service Unavailable - Database is read-only",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 503', () => pm.response.to.have.status(503));",
+                      "pm.test('Error body has status and message', () => {",
+                      "    const json = pm.response.json();",
+                      "    pm.expect(json.status).to.eql('error');",
+                      "    pm.expect(json.message).to.be.a('string');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{notifUrl}}/notifications",
+                "description": "",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"user_id\": 2,\n    \"title\": \"Firewall rule changed\",\n    \"message\": \"Rule 14 was modified on fw-01\",\n    \"notification_type\": \"Security Alert\",\n    \"severity_level\": \"Medium\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Req 6 - Enhancement: Third-Party Notification Provider (mock email/SMS)",
+          "description": "",
+          "item": [
+            {
+              "name": "1. Create High alert - delivered by email and SMS",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                      "pm.test('Email and SMS deliveries are Sent', () => {",
+                      "    const d = pm.response.json().data.deliveries;",
+                      "    pm.expect(d.map(x => x.channel)).to.eql(['email', 'sms']);",
+                      "    d.forEach(x => pm.expect(x.status).to.eql('Sent'));",
+                      "});",
+                      "if (pm.response.code < 300) {",
+                      "    pm.collectionVariables.set('notifSentId', pm.response.json().data.notification_id);",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{notifUrl}}/notifications",
+                "description": "MOCK_PROVIDER_MODE=ok. High and Critical alerts go by email and SMS; others by email only.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"user_id\": 2,\n    \"title\": \"Brute-force attempts on VPN\",\n    \"message\": \"45 failed logins for analyst in 5 minutes from 203.0.113.50\",\n    \"notification_type\": \"Security Alert\",\n    \"severity_level\": \"High\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "2. Retrieve deliveries of the alert",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{notifUrl}}/notifications/{{notifSentId}}/deliveries",
+                "description": "",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "3. Create Critical alert while the provider is down",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                      "pm.test('Notification is stored but both deliveries Failed after 3 attempts', () => {",
+                      "    const d = pm.response.json().data.deliveries;",
+                      "    d.forEach(x => { pm.expect(x.status).to.eql('Failed'); pm.expect(x.attempts).to.eql(3); });",
+                      "});",
+                      "if (pm.response.code < 300) {",
+                      "    pm.collectionVariables.set('notifFailedId', pm.response.json().data.notification_id);",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{notifUrl}}/notifications",
+                "description": "Container restarted with MOCK_PROVIDER_MODE=down. The notification is still created (201); each delivery is retried 3 times and stored as Failed.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"user_id\": 1,\n    \"title\": \"Ransomware note found on file server\",\n    \"message\": \"README_DECRYPT.txt created in 120 shared folders on fs-02\",\n    \"notification_type\": \"Security Alert\",\n    \"severity_level\": \"Critical\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "4. Retry failed deliveries (provider back up)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Both deliveries are now Sent', () => {",
+                      "    pm.response.json().data.forEach(x => pm.expect(x.status).to.eql('Sent'));",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{notifUrl}}/notifications/{{notifFailedId}}/deliveries/retry",
+                "description": "Container restarted with MOCK_PROVIDER_MODE=ok.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "5. Retry again - nothing left to retry",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{notifUrl}}/notifications/{{notifFailedId}}/deliveries/retry",
+                "description": "",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Service 9 - Security Playbook and Response Automation (Taha Ramadan)",
+      "description": "",
+      "item": [
+        {
+          "name": "Req 5 - HTTP status codes",
+          "description": "",
+          "item": [
+            {
+              "name": "400 Bad Request - Invalid stale_after_minutes",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                      "pm.test('Error body has status and message', () => {",
+                      "    const json = pm.response.json();",
+                      "    pm.expect(json.status).to.eql('error');",
+                      "    pm.expect(json.message).to.be.a('string');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{playUrl}}/playbooks/workflow-alerts",
+                "description": "",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"stale_after_minutes\": -5\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "401 Unauthorized - No token",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 401', () => pm.response.to.have.status(401));",
+                      "pm.test('Error body has status and message', () => {",
+                      "    const json = pm.response.json();",
+                      "    pm.expect(json.status).to.eql('error');",
+                      "    pm.expect(json.message).to.be.a('string');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{playUrl}}/playbooks",
+                "description": "",
+                "auth": {
+                  "type": "noauth"
+                }
+              }
+            },
+            {
+              "name": "403 Forbidden - Employee lists playbooks",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 403', () => pm.response.to.have.status(403));",
+                      "pm.test('Error body has status and message', () => {",
+                      "    const json = pm.response.json();",
+                      "    pm.expect(json.status).to.eql('error');",
+                      "    pm.expect(json.message).to.be.a('string');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{playUrl}}/playbooks",
+                "description": "",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{employeeToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "404 Not Found - Unknown playbook id",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 404', () => pm.response.to.have.status(404));",
+                      "pm.test('Error body has status and message', () => {",
+                      "    const json = pm.response.json();",
+                      "    pm.expect(json.status).to.eql('error');",
+                      "    pm.expect(json.message).to.be.a('string');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{playUrl}}/playbooks/99999",
+                "description": "",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "500 Internal Server Error - Fault demo",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 500', () => pm.response.to.have.status(500));",
+                      "pm.test('Error body has status and message', () => {",
+                      "    const json = pm.response.json();",
+                      "    pm.expect(json.status).to.eql('error');",
+                      "    pm.expect(json.message).to.be.a('string');",
+                      "});",
+                      "pm.test('No stack trace or exception text is returned', () => {",
+                      "    const text = pm.response.text();",
+                      "    pm.expect(text).to.not.include('Traceback');",
+                      "    pm.expect(text).to.not.include('RuntimeError');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{playUrl}}/playbooks/fault-demo",
+                "description": "Needs ENABLE_FAULT_DEMO=1 on the container.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "503 Service Unavailable - Incident service down",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 503', () => pm.response.to.have.status(503));",
+                      "pm.test('Error body has status and message', () => {",
+                      "    const json = pm.response.json();",
+                      "    pm.expect(json.status).to.eql('error');",
+                      "    pm.expect(json.message).to.be.a('string');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{playUrl}}/playbooks/recommendations/incident/1",
+                "description": "The core container (Incident service) is stopped, so the incident cannot be read.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Req 6 - Enhancement: Incomplete Workflow Alerts",
+          "description": "",
+          "item": [
+            {
+              "name": "1. Create playbook with 3 steps",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                      "if (pm.response.code < 300) {",
+                      "    pm.collectionVariables.set('phishPlaybookId', pm.response.json().data.playbook_id);",
+                      "    pm.collectionVariables.set('phishStep1', pm.response.json().data.actions[0].action_id);",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{playUrl}}/playbooks",
+                "description": "",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"playbook_name\": \"Phishing Response\",\n    \"description\": \"Handle a reported phishing email\",\n    \"incident_category\": \"Phishing Attack\",\n    \"severity_level\": \"High\",\n    \"actions\": [\n        \"Block the sender domain on the mail gateway\",\n        \"Remove the email from all mailboxes\",\n        \"Reset passwords of users who clicked the link\"\n    ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "2. Start step 1 (In Progress)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{playUrl}}/actions/{{phishStep1}}/status",
+                "description": "The playbook has now started, so its unfinished steps are watched.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"status\": \"In Progress\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "3. Scan for stalled steps - alerts sent",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{playUrl}}/playbooks/workflow-alerts",
+                "description": "Threshold 0 for the demo (default 60 minutes). Each stalled step is alerted through POST /notifications on the Notification service.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"stale_after_minutes\": 0\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "4. Scan again - no duplicate alerts",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Nothing is sent twice', () => pm.expect(pm.response.json().data.sent.length).to.eql(0));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{playUrl}}/playbooks/workflow-alerts",
+                "description": "",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"stale_after_minutes\": 0\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "5. Complete step 1, then scan",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{playUrl}}/actions/{{phishStep1}}/status",
+                "description": "",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"status\": \"Completed\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "6. Scan while the Notification service is stopped (503)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 503', () => pm.response.to.have.status(503));",
+                      "pm.test('Error body has status and message', () => {",
+                      "    const json = pm.response.json();",
+                      "    pm.expect(json.status).to.eql('error');",
+                      "    pm.expect(json.message).to.be.a('string');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{playUrl}}/playbooks/workflow-alerts",
+                "description": "docker stop notifications. The alerts are kept as Failed and retried by the next scan.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"stale_after_minutes\": 0\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "7. Scan after the Notification service is back - failed alerts retried",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{playUrl}}/playbooks/workflow-alerts",
+                "description": "",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"stale_after_minutes\": 0\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "8. Alert history",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{playUrl}}/playbooks/workflow-alerts",
+                "description": "Every alert sent or attempted, newest first (admin and auditor).",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{auditorToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "9. Recipient's notifications (Service 8)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{notifUrl}}/notifications/user/{{adminId}}",
+                "description": "",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Req 6 - Enhancement: Security Response Recommendation",
+          "description": "",
+          "item": [
+            {
+              "name": "1. Recommend for Phishing Attack / High",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{playUrl}}/playbooks/recommendations?incident_category=Phishing Attack&severity_level=High",
+                "description": "",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{analystToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "2. Recommend for a stored incident (from the Incident service)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{playUrl}}/playbooks/recommendations/incident/1",
+                "description": "",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{analystToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "3. No matching playbook - NIST baseline plan",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{playUrl}}/playbooks/recommendations?incident_category=Denial of Service&severity_level=Critical",
+                "description": "",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{analystToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "4. Invalid limit (400)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                      "pm.test('Error body has status and message', () => {",
+                      "    const json = pm.response.json();",
+                      "    pm.expect(json.status).to.eql('error');",
+                      "    pm.expect(json.message).to.be.a('string');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{playUrl}}/playbooks/recommendations?incident_category=Phishing Attack&severity_level=High&limit=50",
+                "description": "",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{analystToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "coreUrl",
+      "value": "http://localhost:5000"
+    },
+    {
+      "key": "vulnUrl",
+      "value": "http://localhost:5007"
+    },
+    {
+      "key": "notifUrl",
+      "value": "http://localhost:5008"
+    },
+    {
+      "key": "playUrl",
+      "value": "http://localhost:5009"
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "analystToken",
+      "value": ""
+    },
+    {
+      "key": "employeeToken",
+      "value": ""
+    },
+    {
+      "key": "auditorToken",
+      "value": ""
+    },
+    {
+      "key": "invalidToken",
+      "value": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.not-a-valid-signature"
+    },
+    {
+      "key": "adminId",
+      "value": ""
+    },
+    {
+      "key": "analystId",
+      "value": ""
+    },
+    {
+      "key": "employeeId",
+      "value": ""
+    },
+    {
+      "key": "auditorId",
+      "value": ""
+    }
+  ]
+}
