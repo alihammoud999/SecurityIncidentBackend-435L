@@ -3,7 +3,7 @@
 Manages user accounts, authentication and roles.
 """
 
-from flask import Blueprint, request
+from flask import Blueprint, current_app, request
 
 from common.audit import log_event
 from common.auth import (authenticate, author, create_token, current_user, deny, ensure_self_or_roles,
@@ -13,11 +13,18 @@ from common.errors import AuthenticationError, Conflict, NotFound, ValidationErr
 from common.responses import get_json_body, success
 from common.validators import (clean_string, reject_unknown_fields, require_fields, validate_choice,
                                validate_email, validate_password, validate_username)
-from database import utc_now
-from services.users.models import UserRepository
+from database import create_indexes_on_start, get_db, utc_now
+from services.users.models import INDEXES_FILE, UserRepository
+from services.users.rate_limit import TooManyLoginAttempts, limiter_for
 
 bp = Blueprint("users", __name__)
 users = UserRepository()
+
+# Each change below is saved together with its audit log record(s) in ONE commit
+# (commit=False, then get_db().commit()): every commit waits for the disk, and a
+# change is never saved without its audit record (or the other way round).
+
+create_indexes_on_start(bp, INDEXES_FILE)
 
 
 @bp.route("/users/register", methods=["POST"])
@@ -44,6 +51,8 @@ def register_user():
     department = clean_string(data["department"], "department", max_length=100)
     role = validate_choice(data["role"], "role", Role.ALL)
 
+    if request.headers.get("Authorization"):
+        authenticate()  # a token that is sent must be valid; it identifies who is creating the account
     if role != Role.EMPLOYEE:
         if not request.headers.get("Authorization"):
             deny(f"Only a Security Administrator can create accounts with role '{role}'")
@@ -64,8 +73,12 @@ def register_user():
         "role": role,
         "account_status": AccountStatus.ACTIVE,
         "created_date": utc_now(),
-    })
-    log_event("USER_CREATED", f"User '{username}' created with role '{role}'")
+    }, commit=False)
+    # An account created by a logged-in administrator is logged under that administrator;
+    # a self-registration (no token) is logged under the new account, since that person performed it.
+    log_event("USER_CREATED", f"User '{username}' created with role '{role}'", user=current_user() or user,
+              commit=False)
+    get_db().commit()
     return success(UserRepository.to_public(user), "User registered successfully", 201)
 
 
@@ -77,7 +90,7 @@ def login():
     Request body: ``username`` (username or email) and ``password``.
     Returns a JWT to send as ``Authorization: Bearer <token>`` on protected APIs.
     Responses: ``200`` success, ``400`` validation error, ``401`` wrong credentials
-    or inactive/suspended account.
+    or inactive/suspended account, ``429`` too many attempts (see ``rate_limit.py``).
     """
     data = get_json_body()
     reject_unknown_fields(data, ("username", "password"))
@@ -85,19 +98,35 @@ def login():
     identifier = clean_string(data["username"], "username", max_length=254)
     password = data["password"]
 
+    limiter = limiter_for(current_app)
+    client_ip = request.remote_addr or "unknown"
+    if limiter is not None:
+        try:
+            limiter.check(client_ip, identifier)
+        except TooManyLoginAttempts as error:
+            log_event("LOGIN_RATE_LIMITED", f"Login for '{identifier}' from {client_ip} blocked "
+                                            f"for {error.retry_after}s (too many attempts)",
+                      severity=LogSeverity.WARNING)
+            raise
+
     user = users.find_by_email(identifier) if "@" in identifier else users.find_by_username(identifier)
     if user is None or not isinstance(password, str) or not verify_password(user["password_hash"], password):
+        if limiter is not None:
+            limiter.record_failure(client_ip, identifier)
         log_event("LOGIN_FAILED", f"Failed login attempt for '{identifier}'",
                   severity=LogSeverity.WARNING, user=user)
         raise AuthenticationError("Invalid username or password")
+    if limiter is not None:
+        limiter.record_success(client_ip, identifier)
 
     if user["account_status"] != AccountStatus.ACTIVE:
         log_event("LOGIN_FAILED", f"Login blocked: account '{user['username']}' is {user['account_status']}",
                   severity=LogSeverity.WARNING, user=user)
         raise AuthenticationError(f"Account is {user['account_status'].lower()}")
 
-    user = users.update(user["user_id"], {"last_login_date": utc_now()})
-    log_event("LOGIN_SUCCESS", f"User '{user['username']}' logged in", user=user)
+    user = users.update(user["user_id"], {"last_login_date": utc_now()}, commit=False)
+    log_event("LOGIN_SUCCESS", f"User '{user['username']}' logged in", user=user, commit=False)
+    get_db().commit()
     return success({
         "token": create_token(user),
         "token_type": "Bearer",
@@ -152,16 +181,18 @@ def update_user(user_id):
             field in changes and changes[field] != user[field] for field in admin_fields):
         raise ValidationError("You cannot change your own role or account status")
 
-    updated = users.update(user_id, changes)
+    updated = users.update(user_id, changes, commit=False)
 
     if updated["role"] != user["role"]:
         log_event("ROLE_CHANGED", f"Role of user '{user['username']}' changed from "
-                                  f"'{user['role']}' to '{updated['role']}'", severity=LogSeverity.WARNING)
+                                  f"'{user['role']}' to '{updated['role']}'", severity=LogSeverity.WARNING,
+                  commit=False)
     if updated["account_status"] != user["account_status"]:
         log_event("ACCOUNT_STATUS_CHANGED", f"Account status of user '{user['username']}' changed from "
                                             f"'{user['account_status']}' to '{updated['account_status']}'",
-                  severity=LogSeverity.WARNING)
-    log_event("USER_UPDATED", f"User '{user['username']}' updated fields: {', '.join(changes)}")
+                  severity=LogSeverity.WARNING, commit=False)
+    log_event("USER_UPDATED", f"User '{user['username']}' updated fields: {', '.join(changes)}", commit=False)
+    get_db().commit()
     return success(UserRepository.to_public(updated), "User updated successfully")
 
 
@@ -181,9 +212,10 @@ def delete_user(user_id):
     if user is None:
         raise NotFound(f"User with id {user_id} not found")
 
-    users.delete(user_id)
+    users.delete(user_id, commit=False)
     log_event("USER_DELETED", f"User '{user['username']}' (id {user_id}, role '{user['role']}') deleted",
-              severity=LogSeverity.WARNING)
+              severity=LogSeverity.WARNING, commit=False)
+    get_db().commit()
     return success(message=f"User '{user['username']}' deleted successfully")
 
 
@@ -195,7 +227,7 @@ def get_all_users():
 
     Returns a list of user objects (password hashes are never returned).
     """
-    all_users = [UserRepository.to_public(user) for user in users.find_all()]
+    all_users = users.find_all_public()
     return success(all_users, f"{len(all_users)} user(s) found")
 
 

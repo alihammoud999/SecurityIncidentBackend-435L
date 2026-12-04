@@ -1,0 +1,302 @@
+line_profiler on the Users workload (before); times in milliseconds
+
+Timer unit: 0.001 s
+
+Total time: 0.402257 s
+File: /app/services/users/routes.py
+Function: get_all_users at line 210
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   210                                           @bp.route("/users", methods=["GET"])
+   211                                           @author("Ali Hammoud")
+   212                                           @require_roles(Role.ADMIN, Role.AUDITOR)
+   213                                           def get_all_users():
+   214                                               """Retrieve All Users.
+   215                                           
+   216                                               Returns a list of user objects (password hashes are never returned).
+   217                                               """
+   218        20        305.1     15.3     75.9      all_users = [UserRepository.to_public(user) for user in users.find_all()]
+   219        20         97.1      4.9     24.1      return success(all_users, f"{len(all_users)} user(s) found")
+
+Total time: 0.270995 s
+File: /app/services/users/routes.py
+Function: get_user_by_username at line 222
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   222                                           @bp.route("/users/<username>", methods=["GET"])
+   223                                           @author("Ali Hammoud")
+   224                                           @require_roles(Role.ADMIN, Role.AUDITOR, Role.EMPLOYEE)
+   225                                           def get_user_by_username(username):
+   226                                               """Retrieve User By Username, including the user's role and the APIs that role may call.
+   227                                           
+   228                                               Admins and auditors can look up anyone; a regular employee only themselves.
+   229                                               Responses: ``200`` found, ``403`` someone else's account, ``404`` not found.
+   230                                               """
+   231       400          4.4      0.0      1.6      actor = current_user()
+   232       400          0.3      0.0      0.1      if actor["role"] == Role.EMPLOYEE and actor["username"].lower() != username.lower():
+   233                                                   deny("You can only view your own user information")
+   234       400        157.9      0.4     58.3      user = users.find_by_username(username)
+   235       400          0.2      0.0      0.1      if user is None:
+   236                                                   raise NotFound(f"User '{username}' not found")
+   237       400        108.1      0.3     39.9      return success({**UserRepository.to_public(user), "permissions": permissions_for_role(user["role"])})
+
+Total time: 3.62212 s
+File: /app/services/users/routes.py
+Function: update_user at line 128
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   128                                           @bp.route("/users/<int:user_id>", methods=["PUT"])
+   129                                           @author("Ali Hammoud")
+   130                                           @require_roles(Role.ADMIN, Role.EMPLOYEE)
+   131                                           def update_user(user_id):
+   132                                               """Update User Information.
+   133                                           
+   134                                               Request body (any of): ``full_name, email, department``.
+   135                                               A Security Administrator can update any user and can also change ``role``
+   136                                               (assign / update a role; to remove a privileged role, set it back to ``employee``)
+   137                                               and ``account_status`` (Active / Inactive / Suspended).
+   138                                               A regular employee can only update their own ``full_name, email, department``.
+   139                                               Responses: ``200`` updated, ``400`` validation error, ``403`` not allowed,
+   140                                               ``404`` user not found, ``409`` email already used.
+   141                                               """
+   142       150          3.4      0.0      0.1      actor = current_user()
+   143       150          3.2      0.0      0.1      ensure_self_or_roles(user_id, Role.ADMIN)
+   144                                           
+   145       150         49.3      0.3      1.4      data = get_json_body()
+   146       150          0.2      0.0      0.0      profile_fields = ("full_name", "email", "department")
+   147       150          0.1      0.0      0.0      admin_fields = ("role", "account_status")
+   148       150          2.4      0.0      0.1      reject_unknown_fields(data, profile_fields + admin_fields)
+   149       150          0.2      0.0      0.0      if actor["role"] != Role.ADMIN and any(field in data for field in admin_fields):
+   150                                                   deny("Only a Security Administrator can change a user's role or account status")
+   151                                           
+   152       150         24.6      0.2      0.7      user = users.find_by_id(user_id)
+   153       150          0.1      0.0      0.0      if user is None:
+   154                                                   raise NotFound(f"User with id {user_id} not found")
+   155                                           
+   156       150          0.1      0.0      0.0      changes = {}
+   157       150          0.2      0.0      0.0      if "full_name" in data:
+   158                                                   changes["full_name"] = clean_string(data["full_name"], "full_name", max_length=100)
+   159       150          0.1      0.0      0.0      if "email" in data:
+   160                                                   email = validate_email(data["email"])
+   161                                                   existing = users.find_by_email(email)
+   162                                                   if existing and existing["user_id"] != user_id:
+   163                                                       raise Conflict(f"Email '{email}' is already registered")
+   164                                                   changes["email"] = email
+   165       150          0.2      0.0      0.0      if "department" in data:
+   166       150          2.0      0.0      0.1          changes["department"] = clean_string(data["department"], "department", max_length=100)
+   167       150          0.1      0.0      0.0      if "role" in data:
+   168                                                   changes["role"] = validate_choice(data["role"], "role", Role.ALL)
+   169       150          0.2      0.0      0.0      if "account_status" in data:
+   170                                                   changes["account_status"] = validate_choice(data["account_status"], "account_status", AccountStatus.ALL)
+   171       150          0.2      0.0      0.0      if user_id == actor["user_id"] and any(
+   172                                                       field in changes and changes[field] != user[field] for field in admin_fields):
+   173                                                   raise ValidationError("You cannot change your own role or account status")
+   174                                           
+   175       150       2050.8     13.7     56.6      updated = users.update(user_id, changes)
+   176                                           
+   177       150          0.5      0.0      0.0      if updated["role"] != user["role"]:
+   178                                                   log_event("ROLE_CHANGED", f"Role of user '{user['username']}' changed from "
+   179                                                                             f"'{user['role']}' to '{updated['role']}'", severity=LogSeverity.WARNING)
+   180       150          0.4      0.0      0.0      if updated["account_status"] != user["account_status"]:
+   181                                                   log_event("ACCOUNT_STATUS_CHANGED", f"Account status of user '{user['username']}' changed from "
+   182                                                                                       f"'{user['account_status']}' to '{updated['account_status']}'",
+   183                                                             severity=LogSeverity.WARNING)
+   184       150       1425.5      9.5     39.4      log_event("USER_UPDATED", f"User '{user['username']}' updated fields: {', '.join(changes)}")
+   185       150         58.5      0.4      1.6      return success(UserRepository.to_public(updated), "User updated successfully")
+
+Total time: 0.173576 s
+File: /app/services/users/models.py
+Function: UserRepository.find_by_username at line 12
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+    12                                               def find_by_username(self, username):
+    13                                                   """Return the user with this username (case-insensitive), or ``None``."""
+    14       410        171.0      0.4     98.5          row = self.db.execute("SELECT * FROM users WHERE username = ? COLLATE NOCASE", (username,)).fetchone()
+    15       410          2.6      0.0      1.5          return dict(row) if row else None
+
+Total time: 0.0898539 s
+File: /app/services/users/models.py
+Function: UserRepository.to_public at line 22
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+    22                                               @staticmethod
+    23                                               def to_public(user):
+    24                                                   """Return the user without the password hash (safe to send in a response)."""
+    25     40640         15.0      0.0     16.7          if user is None:
+    26                                                       return None
+    27     40640         74.9      0.0     83.3          return {key: value for key, value in user.items() if key != "password_hash"}
+
+Total time: 2.08104 s
+File: /app/database.py
+Function: Repository.update at line 179
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   179                                               def update(self, record_id, data):
+   180                                                   """Update some columns of a record and return the updated record (``None`` if missing).
+   181                                           
+   182                                                   :param record_id: Id of the record to update
+   183                                                   :param data: ``{column: new_value}``
+   184                                                   :type data: dict
+   185                                                   :rtype: dict
+   186                                                   """
+   187       155          0.9      0.0      0.0          if not is_storable_id(record_id):
+   188                                                       return None
+   189       155          0.2      0.0      0.0          if not data:
+   190                                                       return self.find_by_id(record_id)
+   191       155          2.3      0.0      0.1          self._check_columns(data)
+   192       155          2.4      0.0      0.1          assignments = ", ".join(f"{column} = ?" for column in data)
+   193       310         17.0      0.1      0.8          cursor = self.db.execute(
+   194       155          0.3      0.0      0.0              f"UPDATE {self.table} SET {assignments} WHERE {self.id_column} = ?",
+   195       155          0.4      0.0      0.0              [*data.values(), record_id],
+   196                                                   )
+   197       155       2027.6     13.1     97.4          self.db.commit()
+   198       155         29.9      0.2      1.4          return self.find_by_id(record_id) if cursor.rowcount else None
+
+Total time: 0.178536 s
+File: /app/database.py
+Function: Repository.find_all at line 116
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   116                                               def find_all(self):
+   117                                                   """Return every record, ordered by id."""
+   118        20        104.5      5.2     58.5          rows = self.db.execute(f"SELECT * FROM {self.table} ORDER BY {self.id_column}").fetchall()
+   119        20         74.0      3.7     41.5          return [dict(row) for row in rows]
+
+Total time: 0.804364 s
+File: /app/common/auth.py
+Function: authenticate at line 77
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+    77                                           def authenticate():
+    78                                               """Identify the user making the request and store it in ``g.current_user``.
+    79                                           
+    80                                               :return: The authenticated user (without the password hash)
+    81                                               :rtype: dict
+    82                                               :raises AuthenticationError: If the token is missing/invalid/expired or the account is not active
+    83                                               """
+    84       570          7.8      0.0      1.0      if g.get("current_user"):
+    85                                                   return g.current_user
+    86                                           
+    87       570         12.6      0.0      1.6      token = _read_bearer_token()
+    88       570          0.4      0.0      0.0      if token is None:
+    89                                                   _reject_authentication("Missing authentication token. Log in and send 'Authorization: Bearer <token>'")
+    90       570          0.3      0.0      0.0      try:
+    91       570        324.9      0.6     40.4          payload = jwt.decode(token, current_app.config["SECRET_KEY"], algorithms=[TOKEN_ALGORITHM])
+    92                                               except jwt.ExpiredSignatureError:
+    93                                                   _reject_authentication("Authentication token has expired. Please log in again")
+    94                                               except jwt.InvalidTokenError:
+    95                                                   _reject_authentication("Invalid authentication token")
+    96                                           
+    97      1710        434.2      0.3     54.0      row = get_db().execute(
+    98       570          0.4      0.0      0.0          "SELECT user_id, full_name, username, email, department, role, account_status"
+    99                                                   " FROM users WHERE user_id = ?",
+   100       570          1.1      0.0      0.1          (int(payload["sub"]),),
+   101       570          5.5      0.0      0.7      ).fetchone()
+   102       570          5.7      0.0      0.7      user = row_to_dict(row)
+   103       570          0.3      0.0      0.0      if user is None:
+   104                                                   _reject_authentication("User account no longer exists")
+   105       570          0.9      0.0      0.1      if user["account_status"] != AccountStatus.ACTIVE:
+   106                                                   _reject_authentication(f"User account is {user['account_status'].lower()}", user)
+   107                                           
+   108       570          9.3      0.0      1.2      g.current_user = user
+   109       570          1.1      0.0      0.1      return user
+
+Total time: 0.0466661 s
+File: /app/common/auth.py
+Function: permissions_for_role at line 167
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   167                                           def permissions_for_role(role):
+   168                                               """List the protected APIs a role may call, e.g. ``"DELETE /assets/{asset_id}"``.
+   169                                           
+   170                                               Built from the roles given to :func:`require_roles` on every route, so it always
+   171                                               matches what is enforced. Some routes further limit non-admin roles to their own
+   172                                               records (see each route's description). Public APIs (register, login) are not listed.
+   173                                           
+   174                                               :param role: One of :class:`~common.constants.Role`
+   175                                               :rtype: list[str]
+   176                                               """
+   177       400          0.2      0.0      0.5      permissions = []
+   178      3600          9.7      0.0     20.7      for rule in current_app.url_map.iter_rules():
+   179      3200         19.4      0.0     41.7          view = current_app.view_functions[rule.endpoint]
+   180      3200          2.9      0.0      6.1          if role in getattr(view, "allowed_roles", ()):
+   181       646          9.0      0.0     19.2              path = re.sub(r"<(?:\w+:)?(\w+)>", r"{\1}", rule.rule)
+   182       646          3.9      0.0      8.3              permissions.extend((path, method) for method in rule.methods - {"HEAD", "OPTIONS"})
+   183       400          1.6      0.0      3.5      return [f"{method} {path}" for path, method in sorted(permissions)]
+
+Total time: 1.52289 s
+File: /app/common/audit.py
+Function: log_event at line 21
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+    21                                           def log_event(action, description, severity=LogSeverity.INFO, service=None, user=None):
+    22                                               """Write one audit log record.
+    23                                           
+    24                                               :param action: Short upper-case action name, e.g. ``"LOGIN_SUCCESS"``, ``"USER_DELETED"``
+    25                                               :type action: str
+    26                                               :param description: Human-readable details
+    27                                               :type description: str
+    28                                               :param severity: One of :class:`~common.constants.LogSeverity`
+    29                                               :type severity: str
+    30                                               :param service: Related service; defaults to the blueprint handling the request
+    31                                               :type service: str
+    32                                               :param user: ``{"user_id", "username"}`` of the actor; defaults to the logged-in user
+    33                                               :type user: dict
+    34                                               """
+    35       160          0.3      0.0      0.0      if user is None:
+    36       150          4.1      0.0      0.3          user = g.get("current_user")
+    37       160          0.2      0.0      0.0      if service is None:
+    38       160          7.6      0.0      0.5          service = request.blueprint if request else None
+    39       160          0.1      0.0      0.0      try:
+    40       160          5.4      0.0      0.4          db = get_db()
+    41       320         26.9      0.1      1.8          db.execute(
+    42       160          0.3      0.0      0.0              "INSERT INTO logs (user_id, username, action, description, timestamp, severity_level, related_service)"
+    43                                                       " VALUES (?, ?, ?, ?, ?, ?, ?)",
+    44       160          0.1      0.0      0.0              (
+    45       160          0.5      0.0      0.0                  user.get("user_id") if user else None,
+    46       160          0.2      0.0      0.0                  user.get("username") if user else None,
+    47       160          0.3      0.0      0.0                  action,
+    48       160          0.1      0.0      0.0                  description,
+    49       160          8.8      0.1      0.6                  utc_now(),
+    50       160          0.2      0.0      0.0                  severity,
+    51       160          0.2      0.0      0.0                  service,
+    52                                                       ),
+    53                                                   )
+    54       160       1456.8      9.1     95.7          db.commit()
+    55       160         11.0      0.1      0.7          g.audit_logged = True
+    56                                               except Exception:  # Logging must never break the request itself.
+    57                                                   from flask import current_app
+    58                                                   current_app.logger.exception("Could not write audit log '%s'", action)
+
+Total time: 0.171396 s
+File: /app/database.py
+Function: get_db at line 16
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+    16                                           def get_db():
+    17                                               """Return the database connection for the current request (opened on first use).
+    18                                           
+    19                                               :return: Connection whose rows behave like dicts (``sqlite3.Row``)
+    20                                               :rtype: sqlite3.Connection
+    21                                               """
+    22      1795         32.9      0.0     19.2      if "db" not in g:
+    23                                                   # timeout: when another service (container) is writing, wait for its lock
+    24                                                   # instead of failing at once; after the timeout the request gets a 503.
+    25      1160         93.0      0.1     54.3          db = sqlite3.connect(current_app.config["DATABASE"],
+    26       580          5.0      0.0      2.9                               timeout=current_app.config.get("DATABASE_TIMEOUT", 5))
+    27       580          0.8      0.0      0.5          db.row_factory = sqlite3.Row
+    28       580         12.3      0.0      7.2          db.execute("PRAGMA foreign_keys = ON")
+    29       580          8.3      0.0      4.9          g.db = db
+    30      1795         19.1      0.0     11.1      return g.db
+

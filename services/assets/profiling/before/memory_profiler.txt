@@ -1,0 +1,30 @@
+Process memory during the Assets workload (before), sampled every 10 ms
+  start:    42.55 MiB
+  peak:     47.32 MiB  (+4.77 MiB)
+  end:      45.68 MiB  (+3.13 MiB)
+  samples: 710
+
+Line-by-line memory of GET /assets with about 2000 assets (3 calls)
+Filename: /app/services/assets/routes.py
+
+Line #    Mem usage    Increment  Occurrences   Line Contents
+=============================================================
+   134    45.72 MiB    43.41 MiB           3   @bp.route("/assets", methods=["GET"])
+   135                                         @author("Ali Hammoud")
+   136                                         @require_roles(Role.ADMIN, Role.AUDITOR)
+   137                                         def get_all_assets():
+   138                                             """Retrieve All Assets: a list of assets with criticality, status and owner."""
+   139    45.72 MiB   136.82 MiB           3       all_assets = assets.find_all_with_owner()
+   140    46.70 MiB     2.94 MiB           3       return success(all_assets, f"{len(all_assets)} asset(s) found")
+
+
+Filename: /app/services/assets/models.py
+
+Line #    Mem usage    Increment  Occurrences   Line Contents
+=============================================================
+    24    45.72 MiB   136.82 MiB           3       def find_all_with_owner(self):
+    25                                                 """Return every asset with its owner's username and name."""
+    26    45.72 MiB    -0.34 MiB           3           rows = self.db.execute(ASSETS_WITH_OWNER + " ORDER BY a.asset_id").fetchall()
+    27    45.72 MiB  -694.71 MiB        6063           return [dict(row) for row in rows]
+
+

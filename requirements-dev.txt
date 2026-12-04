@@ -1,0 +1,8 @@
+# Everything needed to develop, test, build and profile (not installed in the Docker images).
+-r requirements.txt
+pytest==9.1.1
+pytest-cov
+coverage
+line_profiler
+memory_profiler
+pybuilder
