@@ -18,7 +18,7 @@ from database import get_db, utc_now
 MODIFYING_METHODS = ("POST", "PUT", "PATCH", "DELETE")
 
 
-def log_event(action, description, severity=LogSeverity.INFO, service=None, user=None):
+def log_event(action, description, severity=LogSeverity.INFO, service=None, user=None, commit=True):
     """Write one audit log record.
 
     :param action: Short upper-case action name, e.g. ``"LOGIN_SUCCESS"``, ``"USER_DELETED"``
@@ -31,6 +31,8 @@ def log_event(action, description, severity=LogSeverity.INFO, service=None, user
     :type service: str
     :param user: ``{"user_id", "username"}`` of the actor; defaults to the logged-in user
     :type user: dict
+    :param commit: ``False`` saves the record in the same commit as the change it describes
+        (the caller commits); see :meth:`database.Repository.update`
     """
     if user is None:
         user = g.get("current_user")
@@ -51,7 +53,8 @@ def log_event(action, description, severity=LogSeverity.INFO, service=None, user
                 service,
             ),
         )
-        db.commit()
+        if commit:
+            db.commit()
         g.audit_logged = True
     except Exception:  # Logging must never break the request itself.
         from flask import current_app

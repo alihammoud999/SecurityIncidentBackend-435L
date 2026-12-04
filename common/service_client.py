@@ -10,6 +10,12 @@ Reports service::
 The caller's ``Authorization`` header is forwarded, so the called service
 applies its own permission checks to the same user.
 
+Where the request goes: the first part of the path names the service
+(``/notifications/...`` -> Notification service). If that service runs on its
+own, its URL comes from ``SERVICE_URLS`` (env var ``NOTIFICATIONS_URL``, e.g.
+``http://notifications:5008`` in Docker Compose); otherwise the call goes to
+``SERVICE_BASE_URL``, where all services run in one app.
+
 Note: the Flask test client cannot receive real HTTP calls, so code using
 this client must be tested with the server running (``python app.py``).
 """
@@ -18,14 +24,33 @@ import requests
 from flask import current_app, request
 
 from common.errors import APIError, ServiceUnavailable
+from services import ROUTE_PREFIXES
+
+
+def service_for_path(path):
+    """Return the name of the service that owns an API path, or ``None``.
+
+    Example: ``service_for_path("/logs/search")`` -> ``"audit_logs"``.
+    """
+    prefix = path.lstrip("/").split("/", 1)[0].split("?", 1)[0]
+    return ROUTE_PREFIXES.get(prefix)
 
 
 class ServiceClient:
     """Small wrapper around :mod:`requests` that returns the ``data`` of a success response."""
 
     def __init__(self, base_url=None, timeout=5):
-        self.base_url = (base_url or current_app.config["SERVICE_BASE_URL"]).rstrip("/")
+        #: Fixed base URL for every call (optional); by default each call is routed by its path.
+        self.base_url = base_url.rstrip("/") if base_url else None
         self.timeout = timeout
+
+    def url_for(self, path):
+        """Full URL of an API path, e.g. ``"/notifications"`` -> ``"http://notifications:5008/notifications"``."""
+        if self.base_url:
+            return f"{self.base_url}{path}"
+        service = service_for_path(path)
+        base = current_app.config.get("SERVICE_URLS", {}).get(service) or current_app.config["SERVICE_BASE_URL"]
+        return f"{base.rstrip('/')}{path}"
 
     def _headers(self):
         headers = {"Accept": "application/json"}
@@ -47,7 +72,7 @@ class ServiceClient:
         """
         try:
             response = requests.request(
-                method, f"{self.base_url}{path}", json=json, params=params,
+                method, self.url_for(path), json=json, params=params,
                 headers=self._headers(), timeout=self.timeout,
             )
         except requests.RequestException:

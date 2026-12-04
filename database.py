@@ -20,9 +20,13 @@ def get_db():
     :rtype: sqlite3.Connection
     """
     if "db" not in g:
-        g.db = sqlite3.connect(current_app.config["DATABASE"])
-        g.db.row_factory = sqlite3.Row
-        g.db.execute("PRAGMA foreign_keys = ON")
+        # timeout: when another service (container) is writing, wait for its lock
+        # instead of failing at once; after the timeout the request gets a 503.
+        db = sqlite3.connect(current_app.config["DATABASE"],
+                             timeout=current_app.config.get("DATABASE_TIMEOUT", 5))
+        db.row_factory = sqlite3.Row
+        db.execute("PRAGMA foreign_keys = ON")
+        g.db = db
     return g.db
 
 
@@ -34,8 +38,13 @@ def close_db(exception=None):
 
 
 def init_db():
-    """Create all tables from ``schema.sql`` (existing tables are kept)."""
+    """Create all tables from ``schema.sql`` (existing tables are kept).
+
+    Also switches the file to WAL mode, which lets several services (one per
+    container) read while another one writes to the shared database file.
+    """
     db = get_db()
+    db.execute("PRAGMA journal_mode = WAL")
     with current_app.open_resource("schema.sql") as schema_file:
         db.executescript(schema_file.read().decode("utf-8"))
     db.commit()
@@ -151,11 +160,13 @@ class Repository:
         query += f" ORDER BY {self.id_column}"
         return [dict(row) for row in self.db.execute(query, params).fetchall()]
 
-    def insert(self, data):
+    def insert(self, data, commit=True):
         """Insert a record and return it (with its new id).
 
         :param data: ``{column: value}`` for the new record
         :type data: dict
+        :param commit: ``False`` leaves the change uncommitted, to save it in one transaction
+            with other changes (call ``get_db().commit()`` afterwards); see :meth:`update`
         :rtype: dict
         """
         self._check_columns(data)
@@ -164,15 +175,23 @@ class Repository:
         cursor = self.db.execute(
             f"INSERT INTO {self.table} ({names}) VALUES ({placeholders})", list(data.values())
         )
-        self.db.commit()
+        if commit:
+            self.db.commit()
         return self.find_by_id(cursor.lastrowid)
 
-    def update(self, record_id, data):
+    def update(self, record_id, data, commit=True):
         """Update some columns of a record and return the updated record (``None`` if missing).
 
         :param record_id: Id of the record to update
         :param data: ``{column: new_value}``
         :type data: dict
+        :param commit: ``False`` leaves the change uncommitted. Every commit waits for the disk,
+            so saving a change and its audit log records in ONE commit is faster, and they are
+            then saved together or not at all::
+
+                users.update(user_id, changes, commit=False)
+                log_event("USER_UPDATED", "...", commit=False)
+                get_db().commit()
         :rtype: dict
         """
         if not is_storable_id(record_id):
@@ -185,11 +204,12 @@ class Repository:
             f"UPDATE {self.table} SET {assignments} WHERE {self.id_column} = ?",
             [*data.values(), record_id],
         )
-        self.db.commit()
+        if commit:
+            self.db.commit()
         return self.find_by_id(record_id) if cursor.rowcount else None
 
-    def delete(self, record_id):
-        """Delete a record.
+    def delete(self, record_id, commit=True):
+        """Delete a record (``commit=False``: see :meth:`update`).
 
         :return: ``True`` if a record was deleted, ``False`` if it did not exist
         :rtype: bool
@@ -197,7 +217,8 @@ class Repository:
         if not is_storable_id(record_id):
             return False
         cursor = self.db.execute(f"DELETE FROM {self.table} WHERE {self.id_column} = ?", (record_id,))
-        self.db.commit()
+        if commit:
+            self.db.commit()
         return cursor.rowcount > 0
 
     def count(self, **filters):
@@ -209,12 +230,41 @@ class Repository:
         return self.db.execute(query, list(filters.values())).fetchone()[0]
 
 
+def create_indexes(app, sql_file):
+    """Run a service's ``indexes.sql`` (``CREATE INDEX IF NOT EXISTS ...``) on the app's database.
+
+    If the database cannot be written (read-only, locked), the service still starts:
+    the queries only become slower, and the error is logged.
+    """
+    with app.app_context():
+        try:
+            with open(sql_file, encoding="utf-8") as sql:
+                get_db().executescript(sql.read())
+        except sqlite3.OperationalError as error:
+            app.logger.error("Could not create the indexes in %s (%s); queries will be slower", sql_file, error)
+
+
+def create_indexes_on_start(blueprint, sql_file):
+    """Create a service's indexes once, when its blueprint is registered (the service starts).
+
+    Usage in ``services/<service>/routes.py``::
+
+        create_indexes_on_start(bp, os.path.join(os.path.dirname(__file__), "indexes.sql"))
+    """
+    blueprint.record_once(lambda state: create_indexes(state.app, sql_file))
+
+
 def register_database(app):
     """Hook the database into the app: close connections, create tables, add CLI commands."""
     app.teardown_appcontext(close_db)
 
     with app.app_context():
-        init_db()
+        try:
+            init_db()
+        except sqlite3.OperationalError as error:
+            # e.g. the data volume is missing or read-only: the service still starts,
+            # and requests that need the database are answered with 503.
+            app.logger.error("Database unavailable at startup (%s); requests will get 503", error)
 
     @app.cli.command("reset-db")
     def reset_db_command():
