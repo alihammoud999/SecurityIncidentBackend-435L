@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Sprint 2 - Services 7-9 - Taha Ramadan",
-    "description": "Sprint 2 Postman collection for Services 7, 8 and 9 (Taha Ramadan): HTTP status codes (Req 5) and the three enhancements (Req 6).\n\n1. docker compose -f docker-compose.taha.yml up -d\n2. Run '0. Setup' once (logs in all 4 roles on the core container).\n3. Some requests need a container setting first (fault demo, read-only database, provider down, a stopped service); each request's description says which.",
+    "description": "Sprint 2 Postman collection for Services 7, 8 and 9 (Taha Ramadan): HTTP status codes (Req 5) and the three enhancements (Req 6).\n\n1. docker compose up -d --build users assets incidents vulnerabilities notifications playbooks\n2. Run '0. Setup' once (logs in all 4 roles on the Users service).\n3. Some requests need a container setting first (fault demo, read-only database, provider down, a stopped service); each request's description says which.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -34,8 +34,8 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{coreUrl}}/users/login",
-            "description": "Logs in the seeded 'admin' account on the core container (port 5000) and saves its token.",
+            "url": "{{usersUrl}}/users/login",
+            "description": "Logs in the seeded 'admin' account on the Users service (port 5001) and saves its token.",
             "auth": {
               "type": "noauth"
             },
@@ -75,8 +75,8 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{coreUrl}}/users/login",
-            "description": "Logs in the seeded 'analyst' account on the core container (port 5000) and saves its token.",
+            "url": "{{usersUrl}}/users/login",
+            "description": "Logs in the seeded 'analyst' account on the Users service (port 5001) and saves its token.",
             "auth": {
               "type": "noauth"
             },
@@ -116,8 +116,8 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{coreUrl}}/users/login",
-            "description": "Logs in the seeded 'employee' account on the core container (port 5000) and saves its token.",
+            "url": "{{usersUrl}}/users/login",
+            "description": "Logs in the seeded 'employee' account on the Users service (port 5001) and saves its token.",
             "auth": {
               "type": "noauth"
             },
@@ -157,8 +157,8 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{coreUrl}}/users/login",
-            "description": "Logs in the seeded 'auditor' account on the core container (port 5000) and saves its token.",
+            "url": "{{usersUrl}}/users/login",
+            "description": "Logs in the seeded 'auditor' account on the Users service (port 5001) and saves its token.",
             "auth": {
               "type": "noauth"
             },
@@ -1186,7 +1186,7 @@
                 "method": "GET",
                 "header": [],
                 "url": "{{playUrl}}/playbooks/recommendations/incident/1",
-                "description": "The core container (Incident service) is stopped, so the incident cannot be read.",
+                "description": "docker stop secsys-incidents. The Incident service is down, so the incident cannot be read.",
                 "auth": {
                   "type": "bearer",
                   "bearer": [
@@ -1502,7 +1502,7 @@
                   }
                 ],
                 "url": "{{playUrl}}/playbooks/workflow-alerts",
-                "description": "docker stop notifications. The alert for step 2 is kept as Failed and retried by the next scan.",
+                "description": "docker stop secsys-notifications. The alert for step 2 is kept as Failed and retried by the next scan.",
                 "auth": {
                   "type": "bearer",
                   "bearer": [
@@ -1766,8 +1766,8 @@
   ],
   "variable": [
     {
-      "key": "coreUrl",
-      "value": "http://localhost:5000"
+      "key": "usersUrl",
+      "value": "http://localhost:5001"
     },
     {
       "key": "vulnUrl",
