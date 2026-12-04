@@ -55,7 +55,10 @@ def test_500_hides_internal_details(client, auth, monkeypatch):
     monkeypatch.setenv("ENABLE_FAULT_DEMO", "1")
     response = client.get("/notifications/fault-demo", headers=auth("admin"))
     assert response.status_code == 500
-    assert response.get_json() == {"status": "error", "message": "Internal server error"}
+    body = response.get_json()
+    assert body["status"] == "error" and body["message"] == "Internal server error"
+    # Only a reference id may be added (shared handler in common/errors.py), nothing internal.
+    assert set(body) <= {"status", "message", "error_id"}
     assert b"Traceback" not in response.data and b"RuntimeError" not in response.data
 
 
