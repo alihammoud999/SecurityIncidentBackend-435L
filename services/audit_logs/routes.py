@@ -13,7 +13,7 @@ PATCH are answered with 405 and the attempt is itself logged), and the
 import re
 from datetime import datetime, timezone
 
-from flask import Blueprint, current_app, g, request
+from flask import Blueprint, g, request
 
 from common.audit import log_event
 from common.auth import author, login_required, require_roles
@@ -23,6 +23,7 @@ from common.responses import get_json_body, success
 from common.validators import (clean_string, reject_unknown_fields, require_fields, validate_choice,
                                validate_date, validate_positive_int)
 from database import utc_now
+from services import SERVICE_NAMES
 from services.audit_logs.models import LogRepository
 from services.threats.signature import DEVELOPER, sign_responses
 from services.users.models import UserRepository
@@ -40,8 +41,12 @@ SEARCH_PARAMETERS = ("user_id", "username", "date", "date_from", "date_to", "act
 
 
 def _service_names():
-    """Names of the registered services (the values automatic logs use in ``related_service``)."""
-    return tuple(current_app.blueprints)
+    """Names of the system's 9 services (the values automatic logs use in ``related_service``).
+
+    Not ``current_app.blueprints``: since Sprint 2 each service runs in its own container,
+    where only this service's blueprint is loaded, but logs come from all 9 services.
+    """
+    return SERVICE_NAMES
 
 
 def _find_user_or_404(user_id):
